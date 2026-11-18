@@ -1,0 +1,3363 @@
+% \documentclass{cumcmthesis}
+
+\documentclass[withoutpreface,bwprint]{cumcmthesis} %去掉封面与编号页，电子版提交的时候使用
+\usepackage{tabularray}
+\usepackage[framemethod=TikZ]{mdframed}
+\usepackage{url}   % 网页链接
+\usepackage{subcaption} % 子标题
+\usepackage{algorithm,algorithmic} % 算法环境
+\usepackage[super,square]{natbib} % 引用上标
+\usepackage{amsmath}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{multirow}
+
+\begin{document}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 标题 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\title{基于多维数学模型的NIPT检测优化研究：从个性化时点选择到智能异常判定}
+\maketitle
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 摘要 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{abstract}
+本文旨在通过数学建模解决\textbf{无创产前检测（NIPT）}的两大核心挑战：针对\textbf{男胎探究趋异化的最佳检测时点选择}，以及针对\textbf{女胎探究精准的异常判定}。通过综合运用\textbf{统计分析}、\textbf{动态规划}及\textbf{机器学习}等方法，本文为增强NIPT检测结果的可靠性与准确性提供了一套\textbf{多维决策数学模型}。
+
+针对问题一，本文首先利用\textbf{皮尔逊相关系数}进行探索性分析，随后构建了\textbf{广义加性模型（GAM）}，并使用\textbf{AIC后向剔除法}在筛选变量后捕捉并量化了\textbf{胎儿Y染色体浓度}与\textbf{孕妇孕周}、\textbf{BMI}及\textbf{年龄}之间存在的\textbf{显著非线性关系}，模型的\textbf{决定系数$R^2$}达到了\textbf{0.21}，并通过\textbf{5折交叉验证}证实了其\textbf{稳健性}与\textbf{泛化能力}，为后续问题的研究奠定了坚实的量化分析基础。
+
+针对问题二，本文采用\textbf{K-均值聚类算法}对孕妇BMI进行数据驱动的\textbf{无监督分组}。结合\textbf{Logistic回归模型}，清晰地刻画了Y染色体浓度达标概率随时间变化的动态过程，并给出了各组的推荐检测时点。我们在确认\textbf{最佳分组数为3}后将孕妇以BMI为标准分为3类：\textbf{[20.70,31.61)、[31.61,35.55)、[35.55,46.88)}，推荐时点分别为\textbf{11w、11w、25w+3}。然后引入\textbf{敏感性分析}验证模型的稳定性。结果表明，在施加\textbf{1倍的多次重复检测的Y浓度值的中位数标准差的系统误差}后，我们的模型得到的推荐时点的变化仅为\textbf{3-7天}左右，表明该模型对\textbf{检测误差}具有\textbf{较高的鲁棒性}。
+
+针对问题三，在问题二基础上，通过引入\textbf{监督式动态规划}对孕妇多维生理特征进行分组，实现\textbf{多因素风险最优决策}。不同于问题二以Logistic回归函数为唯一判定标准，问题三构建\textbf{成本函数}，将时点选择优化为\textbf{成本最小化问题}。孕妇群体划分为4组：\textbf{[20.70, 30.04)、[30.04, 32.31)、[32.31, 35.81)、[35.81, 45.71)}，推荐时点分别为\textbf{12w、12w、11w、27w}。\textbf{敏感性分析}显示，在施加\textbf{1倍的多次重复检测的Y浓度值的中位数标准差的系统误差}后，该模型推荐的时点不发生变化，表明该模型对\textbf{检测误差}具有\textbf{极强的鲁棒性}。
+
+针对问题四，本文将多标签分类任务分解为三个独立的\textbf{二分类问题}，并选用解释性强的\textbf{梯度提升决策树（GBDT）}作为核心分类器。模型融合了染色体特异性信号（Z值、GC含量）、测序质量控制及孕妇生理状态等\textbf{多维度特征}。评估结果显示，在对正常样本具有高达\textbf{99.2\%}特异性的同时，模型实现了对异常信号的有效捕捉（AUC最高达\textbf{0.84}），其结合\textbf{特征重要性}与\textbf{单样本归因}的分析，为临床应用提供了透明的决策依据。
+
+本文通过构建一套\textbf{层层递进}的先进数学模型，系统性地将传统的“一刀切”式NIPT检测策略，提升为一个能\textbf{综合多维生理指标}、为不同孕妇群体提供\textbf{个性化最佳检测时点}与\textbf{精准异常判定}的科学决策框架。
+\keywords{\textbf{NIPT；BMI；GAM；最佳检测时点；Logistic回归；GBDT}}
+\end{abstract}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 1 问题重述 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{问题重述}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 1.1 问题背景 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{问题背景}
+无创产前检测（NIPT）是一项通过分析孕妇血浆中胎儿游离DNA，对唐氏综合征等常见染色体疾病进行高精度筛查的关键技术。
+该技术的有效性高度依赖于足够的胎儿DNA浓度\cite{lvyuan2016}，临床上普遍认为当Y染色体浓度低于4\%时，
+检测结果的准确性会显著降低，甚至导致检测失败\cite{xue2024}。
+
+研究表明，Y染色体浓度与孕周BMI等个体因素相关。因此，如何选择最佳的检测时机，成为了确保NIPT有效性的核心问题。
+目前，NIPT的推荐检测窗口期虽宽泛（如孕10至25周），但这一“一刀切”的策略并未充分考虑孕妇的个体差异。
+过早检测可能因FF不足而失败，尤其对于高BMI的孕妇\cite{haidar2020}；而发现异常的时间过晚，则会显著增加后续临床干预的风险与难度\cite{mersy2013}。
+此外，女胎因缺乏Y染色体的明确参照，其异常判定更为复杂，对检测的精准度提出了更高要求。
+因此，基于孕妇的个体化特征，建立科学的检测时机选择模型，对提升NIPT的整体效能、保障母婴健康具有重要的临床意义。
+
+\subsection{问题概述}
+本研究旨在利用某地区孕妇的实际NIPT检测数据，建立一套科学的数学模型，以实现对不同孕妇群体的个性化检测推荐和精准异常诊断。
+具体研究任务分解为以下四个核心问题：
+
+\textbf{问题一：}关键影响因素的量化建模：分析并建立能够描述胎儿Y染色体浓度与孕妇孕周、BMI等关键生理指标之间关系的数学模型，
+并对其统计显著性进行检验。
+
+\textbf{问题二：}基于BMI的单因素分组与时点优化：针对BMI这一公认的主要影响因素，研究如何对男胎孕妇进行科学合理的分组，
+并为每个分组确定一个能在最小化临床干预风险（即尽可能早）的前提下，确保高检测成功率的最佳NIPT检测时点，同时分析检测误差对结果稳定性的影响。
+
+\textbf{问题三：}基于多因素的综合分组与时点优化：在问题二的基础上，进一步引入年龄、身高、体重等多个影响因素，
+构建一个更全面的“孕妇画像”。通过多维特征对人群进行精细化分组，并为每个亚群确定最佳NIPT时点，以实现更高度的个性化与精准化。
+
+\textbf{问题四：}女胎染色体异常的判定模型构建：针对女胎检测的特殊性，
+综合运用21、18、13号染色体的Z值、GC含量、测序读段数及相关比例等多维度生物学指标，建立一个高准确性的女胎染色体非整倍体异常判定模型。
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 2 模型假设 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{模型假设}
+
+为了简化问题并使模型具有可行性，我们做出以下假设：
+\begin{enumerate}
+    \item 多次妊娠在人群中的占比较低\cite{kumar2014}，故可假设孕妇生产次数大于或等于3次时，视同孕妇生产次数为3次，通过上限截断提高模型稳定性。
+    \item 假设BMI相近的孕妇的Y染色体浓度首次能够达到4\%的时间具有相似的特征，从而可以通过无监督聚类或监督动态规划分组方法\cite{DS2025}，将孕妇人群以BMI划分为具有相似生物学特征的亚群，每组内部达标时间趋于一致。
+    \item 假设同一孕妇的多次检测记录的Y染色体浓度在两次相邻的检测时点之间呈近似线性变化。
+    \item 假设风险可以根据孕周的早、中、晚三个阶段进行量化\cite{gill2017}，并且风险权重分别为0、1、3。
+    \item 假设多次重复检测的Y浓度值的中位数标准差 (tech\_sigma) 可以作为系统性检测误差大小的合理估计，原始Y浓度值 y\_frac 分别加上或减去 tech\_sigma可以模拟系统性的检测误差。
+    \item 假设T13、T18和T21三种染色体异常的预测可以被视为三个相互独立的二分类问题。
+\end{enumerate}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 3 符号说明 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{符号说明}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{cl}
+        \toprule
+        符号 & 含义 \\
+        \midrule
+        $THRESHOLD$ & Y染色体达标阈值 \\
+        $PROB_{MIN}$ & 最低可接受概率 \\
+        $RISK\_WEIGHTS$ & 风险权重 \\
+        $\alpha_{cost}$ & 成本函数权重 \\
+        $Y_{conc}$ & Y染色体浓度 \\
+        $detection\_days$ & 孕周数 \\
+        $K$ & 聚类数目 \\
+        $S_i$ & 轮廓系数 \\
+        $P(Y=1|X)$ & 达标概率函数 \\
+        $Cost(d)$ & 总成本函数 \\
+        $\sigma$ & 技术误差估计 \\
+
+        \bottomrule
+    \end{tabular}
+
+    \caption{符号说明}
+    \label{tab:symbols}
+\end{table}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 4 模型的建立与求解 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{模型的建立与求解}
+
+\begin{figure}[H]
+\centering
+    \includegraphics[width=0.8\textwidth]{figures/image/流程图.png}
+    \caption{流程图}
+    \label{4流程}
+\end{figure}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 4.1 问题一分析模型 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{问题一模型的建立与求解}
+
+临床经验表明，$Y_{\text{conc}}$受孕妇的孕周、年龄、BMI等多种因素影响，且其关系可能呈现非线性特征。因此，本题旨在分析$Y_{\text{conc}}$与多个孕妇指标的相关特性，构建合理的数学模型，并检验各变量的统计显著性。为系统分析 $Y_{\text{conc}}$ 与各因素的关系，我们采用分阶段建模策略：首先，通过皮尔逊相关系数与散点图进行初步探索，识别潜在相关变量。随后，构建广义加性模型(GAM)以捕捉非线性效应，并采用基于 AIC 的后向剔除法进行变量筛选。最终，对筛选后的关键变量重新拟合 GAM，评估其显著性与生物学意义。
+
+
+\subsubsection{数据预处理}
+在进行数据分析之前，我们对原始数据进行了严格的清洗和预处理，以确保数据的准确性、完整性和一致性。数据清洗主要包括数据格式统一、缺失值处理、异常值检测与修正、以及数据逻辑校验等。
+
+1.孕周数据量化：
+原始数据中的孕周信息通常以“周+天”的形式记录（例如，“10w+1”表示10周零1天）。为了便于后续的数值计算和统计分析，我们将所有孕周数据统一量化为以“天”为单位的连续数值。
+
+2.胎儿健康状况量化：
+胎儿健康状况是重要的研究变量。为了实现标准化和二值化处理，我们将其量化为二进制变量，将“健康”、“正常”等表示健康状态的描述统一编码为 1，将“异常”、“不健康”等表示非健康状态的描述统一编码为 0。
+
+3.年龄与检测日期矛盾修正：
+数据中可能存在个体的年龄与检测日期不符的逻辑错误。对于这类矛盾数据，我们优先回溯原始数据或记录，如果可能，根据最可靠的信息进行修正。
+
+\subsubsection{基于皮尔逊相关性的探索性分析}
+
+经过筛选，我们初步确定孕妇孕周、年龄、BMI、怀孕次数、生产次数、GC含量、胎儿健康情况7个因素探究其与男胎Y染色体浓度的相关性。我们首先计算皮尔逊相关系数并绘制热力图，以直观了解变量间的线性趋势。皮尔逊相关系数定义如下：
+
+\begin{equation}
+r_{x,y}=​\frac{Cov\left( X,Y \right)}{\sigma _x\sigma _y}​​=\frac{\sum_{i=1}^n{\left( X_i-\overline{X} \right) \left( Y_i-\overline{Y} \right)}}{\sqrt{\sum_{i=1}^n{\left( X_i-\bar{X} \right) ^2}}\sqrt{\sum_{i=1}^n{\left( Y_i-\bar{Y} \right) ^2}}}
+\end{equation}
+
+\begin{figure}[H]
+\centering
+    \includegraphics[width=0.65\textwidth]{figures/image/4.1.1heatmap_corr.png}
+    \caption{相关系数热力图}
+    \label{4.1heatmap}
+\end{figure}
+
+结果表明，所有变量的r值均偏小，呈现弱相关性。
+\subsubsection{广义加性模型GAM初筛}
+由于生物学过程常呈现非线性特征，以及皮尔逊系数呈现弱相关性，我们进一步采用 GAM 进行正式建模与变量筛选\cite{DS2025}。我们构建初始 GAM 模型如下：
+\begin{equation}
+\begin{split}
+Y_{\text{conc}} = \beta_0 
+& + s_1\left(age\right) + s_2\left(detection\_days\right) + s_3\left( BMI \right) + s_4\left(preg\_times\right) \\
+& + s_5\left(birth\_times\right) + s_6\left(fetal\_health\right) + s_7\left(GC\_content\right) + \varepsilon
+\end{split}
+\end{equation}
+\begin{figure}[H]
+\centering
+    \includegraphics[width=0.58\textwidth]{figures/image/4.1.2_rf_permutation_importance_plot_chinese.png}
+    \caption{随机森林重要性分析}
+    \label{4.1随机森林重要性}
+\end{figure}
+结果显示，孕妇BMI、孕周的重要性最大，年龄次之，而其余变量的重要性较小。但是由于GAM的p值在平滑参数估计后会偏小，容易把不显著的变量判为显著。更严重的是，用 p 值做“变量筛选”，然后再重新拟合会导致 p 值失真。因此我们需要进行更为严谨的AIC后向剔除法以找到影响$Y_{conc}$的主要因素。
+
+\subsubsection{基于AIC的后向剔除法}
+
+我们采用“基于 AIC 的后向剔除法”，先拟合全模型（7变量），逐个剔除对 AIC 提升最小的变量，直到模型 AIC 不再显著下降，最终保留使模型最优的变量组合。
+\begin{figure}[H]
+\centering
+    \begin{subfigure}[b]{0.58\textwidth}
+    \includegraphics[width=\textwidth]{figures/image/4.1.3AICinal.png}
+    \caption{AIC后向剔除}
+    \label{4.1AIC}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.4\textwidth}
+    \includegraphics[width=\textwidth]{figures/image/4.1.3AICulti.png}
+    \caption{随机森林重要性突变}
+    \label{4.12AIC}
+    \end{subfigure}
+\end{figure}
+由图可知，剔除“GC含量”、和“生成次数”使 AIC 值骤降，这说明可能引入了大量噪声或存在共线性问题，严重干扰了模型。结合随机森林特征重要性的突变节点，我们发现“胎儿是否健康”和“怀孕次数”的重要性较低，我们也将其剔除。筛选过程最终证明，由“年龄”、“孕妇孕周”和 “BMI” 构成的三变量模型，是最简洁且统计性能最佳的模型。
+\subsubsection{GAM重拟合}
+经过剔除，我们保留孕妇孕周、年龄、BMI为影响因素，构建最终的GAM模型：
+\begin{equation}
+Y_{conc}=\beta _0+s_1\left( age \right) +s_2\left( detection\_days \right) +s_3\left( BMI \right) +\varepsilon 
+\end{equation}
+
+\begin{figure}[H]
+\centering
+    \includegraphics[width=1.0\textwidth]{figures/image/4.1.4gam_partial_dependence_plots.png}
+    \caption{各指标对$Y_{conc}$的影响}
+    \label{4.1GAM}
+\end{figure}
+
+
+\subsubsection{交叉验证}
+为严格评估模型的稳定性和对未知数据的预测能力，我们采用了 5 折交叉验证 这一评估方法。该过程将整个数据集随机分割为五个互不重叠的子集。我们先后进行了五轮独立的训练与验证：每一轮都使用其中四个子集作为训练数据来构建模型，并用剩余的一个子集作为验证集来测试模型的性能。
+
+评估的核心指标是预测 R²，它衡量了模型对新数据变异的解释程度。五轮验证结束后，我们计算得到的平均预测 R² 为 0.20。这一结果表明，当面对从未见过的数据时，我们的模型能够稳定地解释目标变量约 20\% 的变异。这证实了模型并未对训练数据产生过拟合，而是成功捕捉到了变量间可复现的真实关系，因此具有可靠的泛化能力和实际应用价值。
+\subsubsection{结果分析}
+
+1. 相关特性分析:
+
+模型结果清晰地揭示了胎儿 Y 染色体浓度与孕妇的孕周数 、身体质量指数和年龄之间存在着显著的、复杂的非线性关系。
+
+Y 浓度与孕妇年龄的关系特性：
+二者之间呈现“U 型”关系。Y 染色体浓度在较年轻和较年长的孕妇中相对较高，而在 30 岁左右的孕妇中达到一个低谷。这说明年龄也是一个不可忽视的复杂影响因素。
+
+Y 浓度与孕周数的关系特性：
+这是影响 Y 浓度最重要的因素。关系并非简单的线性增长，而是呈现“初期快速增长，后期趋于平缓”的特征。这意味着在孕早期，Y 染色体浓度对孕周的变化非常敏感，会迅速升高；而随着孕周进入中期，其增长速度会放缓。这一动态特性解释了为何“时点选择”如此关键。
+
+Y 浓度与孕妇 BMI 的关系特性：
+二者之间呈现“倒 U 型”关系。即 Y 染色体浓度并非随 BMI 越高或越低而单调变化，而是在一个中等 BMI 水平（约 25-28）达到峰值。BMI 过低或过高的孕妇，其 Y 染色体浓度都相对偏低。这与题目背景中“某地区（大多为高 BMI）孕妇”和“根据 BMI 值进行分组”的描述高度契合，证明了将 BMI 作为一个关键分层指标的合理性。
+
+
+2. 关系模型:
+
+我们最终采纳广义可加模型 (GAM) 作为描述这些变量间关系的最佳模型：
+\begin{equation} \label{eq:spline_model_compact}
+\begin{aligned}
+Y_{\text{conc}} = 0.0620 
+& - 0.0378 \, \mathrm{bs}(\text{age}, \dots)[0] - 0.0106 \, \mathrm{bs}(\text{age}, \dots)[1] - 0.0233 \, \mathrm{bs}(\text{age}, \dots)[2] \\
+& - 0.0378 \, \mathrm{bs}(\text{age}, \dots)[3] - 0.0145 \, \mathrm{bs}(\text{age}, \dots)[4] - 0.0386 \, \mathrm{bs}(\text{age}, \dots)[5] \\
+& + 0.0082 \, \mathrm{bs}(\text{detection\_days}, \dots)[0] - 0.0181 \, \mathrm{bs}(\text{detection\_days}, \dots)[1] \\
+& + 0.0354 \, \mathrm{bs}(\text{detection\_days}, \dots)[2] - 0.0009 \, \mathrm{bs}(\text{detection\_days}, \dots)[3] \\
+& + 0.0154 \, \mathrm{bs}(\text{detection\_days}, \dots)[4] - 0.0266 \, \mathrm{bs}(\text{detection\_days}, \dots)[5] \\
+& + 0.0890 \, \mathrm{bs}(\text{detection\_days}, \dots)[6] + 0.0061 \, \mathrm{bs}(\text{detection\_days}, \dots)[7] \\
+& - 0.0008 \, \mathrm{bs}(\text{BMI}, \dots)[0] + 0.0489 \, \mathrm{bs}(\text{BMI}, \dots)[1] + 0.0293 \, \mathrm{bs}(\text{BMI}, \dots)[2] \\
+& + 0.0230 \, \mathrm{bs}(\text{BMI}, \dots)[3] - 0.0176 \, \mathrm{bs}(\text{BMI}, \dots)[4] + 0.0246 \, \mathrm{bs}(\text{BMI}, \dots)[5]
+\end{aligned}
+\end{equation}
+
+3. 显著性检验：
+
+年龄、孕周数、BMI 三个指标均与 Y 染色体浓度存在高度显著的关系。在 GAM 模型结果中，三个平滑项的p值 (P > x) 均达到了最高显著性水平。所有p值 都接近于 0，说明每一个变量都对 Y 染色体浓度有独立的、不容忽视的影响力。其中，孕周数的p值 最小，进一步印证了它是最重要的影响因素。
+
+4. 总结：
+
+我们成功地完成了问题一的全部要求。通过构建广义可加模型，
+我们不仅分析并量化了孕妇孕周数、BMI 和年龄与胎儿 Y 染色体浓度之间的显著非线性关系\cite{hung2010}\cite{vora2012}，
+还给出了能够解释 21.4\% 变异的有效关系模型。
+严格的统计检验表明，该模型及其包含的所有变量均具有高度的统计显著性。
+这个经过验证的可靠模型，为后续问题提供了坚实的量化分析基础。
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 4.2 问题二分析模型 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{问题二模型的建立与求解}
+问题二旨在依据孕妇BMI这一关键生理指标，对男胎孕妇群体进行科学分组，并为各分组确定能够最小化临床风险的最佳NIPT检测时点。在进行数据预处理后，我们首先采用K-均值聚类算法对孕妇BMI进行无监督分组，依据轮廓系数确定最佳聚类数目。在此基础上，为每一分组独立建立Logistic回归模型，刻画检测天数与Y染色体浓度达标概率之间的动态关系，进而推算出各组的推荐检测时间及其对应达标概率。为评估推荐时点的稳健性与检测误差带来的影响，研究进一步进行敏感性分析，以此分析检测误差对结果的影响。
+\subsubsection{数据预处理}
+对每个孕妇，我们使用线性插值法计算其Y染色体浓度最早达到预设阈值的天数。相比于直接取第一次超标的观测天数，线性插值能提供一个更精确的理论达标时间点。在这里我们所用的线性插值公式如下：
+\begin{equation}
+d_{target}=d_1+\left( \left( T-v_1 \right) /\left( v_2-v_1 \right) \right) *\left( d_2-d_1 \right) 
+\end{equation}
+
+\subsubsection{基于 BMI 的人群分组}
+分组的目标是“物以类聚”，即让相似的样本聚在一起。因此，我们需要一个能从数据本身发现这种内在结构的算法。
+这就是无监督学习的用武之地。在无监督学习中，我们不给算法提供“答案”，而是让算法自己去探索和发现数据中的模式。
+而K-均值聚类是其中最经典、应用最广泛的算法之一，它非常适合处理这种基于数值距离的分组任务。
+这里我们使用K-均值聚类法构建模型，并使用了轮廓系数来做出数据驱动的决策：
+\begin{equation}
+Minimize:J=\sum_{i=1}^K{\sum_{x\in C_i}^{}{||x-\mu _i||^2}}
+\end{equation}
+
+\begin{equation}
+S_i = \frac{b_i - a_i}{\max\{a_i, b_i\}} = 
+\begin{cases}
+1 - \dfrac{a_i}{b_i}, &  a_i < b_i \\
+0, &  a_i = b_i \\
+\dfrac{b_i}{a_i} - 1, &  a_i > b_i
+\end{cases}
+\end{equation}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.465\textwidth}
+        \includegraphics[width=\textwidth]{figures/image/4.2.1silhouette_plot.png}
+        \caption{轮廓系数曲线}
+        \label{fig:silhouette}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/image/4.2.2bmi_distribution_by_cluster.png}
+        \caption{BMI分布图}
+        \label{fig:bmi_distribution}
+    \end{subfigure}
+    
+    \caption{K-均值聚类结果}
+    \label{fig:cluster_analysis}
+\end{figure}
+通过K-均值聚类，我们在确认最佳分组数为3后将孕妇以BMI为标准分为3类：[20.70,31.61),[31.61,35.55),[35.55,46.88)。结果显示，聚类结果具有良好的统计学意义，簇间差异显著，簇内一致性高，聚类结果有效捕捉了数据的自然分层。
+
+\subsubsection{Logistic回归与检测时点预测}
+对每个BMI簇（Cluster 0, 1, 2），我们分别拟合如下Logistic回归模型，计算不同检测天数下达标概率的变化趋势，并根据概率曲线，推荐最优检测时点：
+\begin{equation}
+P\left( Y=1\mid X \right) =\frac{1}{1+e^{-\left( b_0+b_1X \right)}}
+\end{equation}
+
+\begin{figure}[H]
+\centering
+    \includegraphics[width=0.58\textwidth]{figures/image/4.2.3logistic_curves_plot.png}
+    \caption{BMI分组达标概率与推荐时点}
+    \label{4.2Logistic}
+\end{figure}
+
+我们采用Logistic回归模型对不同BMI分组的孕妇进行Y染色体浓度达标概率预测，构建了3组独立的预测模型。结果显示，对于组0、1、2，推荐时点分别为11w,11w,25w+3。然而，由于模型存在一定风险性，我们需要对模型进行敏感性分析。
+
+\subsubsection{检测误差分析}
+我们通过敏感性分析来分析检测误差对结果的影响：首先从数据中估计出一个典型的“检测误差”大小，然后构建两种“最坏情况”的模拟场景（即所有测量值都系统性地偏高或偏低），最后在这两种模拟场景下重新计算最佳NIPT时点，并观察其与原始推荐时点的差异。如果差异不大，则说明模型结果是稳健的；反之，则说明结果对检测误差很敏感。
+
+具体而言，我们对于每一个BMI分组都进行了敏感性分析，创建两个假设性的数据集，来模拟系统性误差。悲观情景假设我们现有的所有Y染色体浓度测量值都被高估了，真实的浓度值其实比我们测到的要低；乐观情景假设我们现有的所有Y染色体浓度测量值都被低估了，真实的浓度值其实比我们测到的要高。接下来，我们在模拟情景下重新计算最佳时点 ，对于上述的“悲观”和“乐观”两个模拟数据集重复了与主分析流程相同的步骤，根据调整后的浓度值重新判断每一次检测是否达到了4\%的阈值，使用调整后的达标状态和原始的孕周天数重新拟合Logistic回归模型，得到一个新的概率曲线，反映了在存在系统性误差的情况下，达标概率随孕周的变化关系，然后基于这个新的模型再次寻找能够使达标概率首次达到目标值（例如80\%）的最早孕周。这个过程会产生两个新的推荐时点：在“悲观情景”（测量值被高估）下的推荐检测日 和在“乐观情景”（测量值被低估）下的推荐检测日 。通过比较原始推荐时点 和这两个在误差影响下的时点，就可以评估检测误差对结果的影响：如果原始推荐时点 和这两个在误差影响下的时点相差不大，说明即使存在一定的系统性检测误差，我们给出的推荐检测时点依然是可靠和稳健的。
+
+\begin{figure}[H]
+\centering
+    \includegraphics[width=0.58\textwidth]{figures/image/4.2.5sensitivity.png}
+    \caption{敏感性分析}
+    \label{4.2Sensitivity}
+\end{figure}
+
+通过分析样本中的重复测量数据，我们估算出本次检测的技术误差中位标准差（即典型的检测误差大小）约为 0.005。基于此误差值，我们构建了“悲观情景”（即所有测量值均被系统性高估0.005）与“乐观情景”（即所有测量值均被系统性低估0.005），并在这两种极端假设下重新计算各分组的最佳NIPT时点。
+
+低、中BMI组（组0和组1）：对于BMI在 [20.70, 35.55] 区间的孕妇群体，其推荐的最佳检测时点均为第 77 天。在考虑检测误差后，推荐时点在乐观情景下仍为第 77 天，在悲观情景下推迟至第 84 天，波动范围仅为 0/+7 天。
+
+高BMI组（组2）：对于BMI在 [35.55, 46.88] 的高BMI群体，原始推荐时点为第 178 天。在误差影响下，推荐时点在乐观情景下提前至第 171 天，在悲观情景下则推迟至第 185 天，波动范围为 -7/+7 天。
+
+此结果表明，模型的推荐时点具有较高的稳健性，并未显著改变BMI在 [20.70, 35.55] 区间的群体建议在早期（12 周以内，77天左右）进行检测、
+BMI在 [35.55, 46.88] 的高BMI群体建议在中期（13－27 周，178天左右）进行检测的结论，因此模型结果依然是可靠的。
+
+\subsubsection{结果分析}
+针对问题二的研究目标，本研究通过系统化的数据分析和建模，深入探讨了男胎孕妇BMI对胎儿Y染色体浓度最早达标时间的影响机制，并据此提出了科学的分组策略及最佳NIPT检测时点建议。
+通过对附件数据的深入挖掘，首先采用K-均值聚类算法对孕妇BMI进行了无监督分组，依据轮廓系数最佳值确定将BMI划分为三个区间：[20.70, 31.61]、[31.61, 35.55]和[35.55, 46.88]。
+这一分组结果不仅具有较高的簇内一致性和簇间差异性，也符合临床实践中对BMI分层管理的常规做法\cite{skytte2024}，体现了数据驱动与临床经验的有机结合。
+
+在此基础上，为每一BMI分组独立建立了Logistic回归模型，用以描述检测天数与Y染色体浓度达标概率之间的动态关系。
+模型拟合结果表明，不同BMI分组的达标时间存在显著差异：组0（BMI$\in$ [20.70,31.61]）的推荐检测日为77天，对应达标概率为0.847；
+组1（BMI$\in$ [31.61,35.55]）为77天，概率0.879；而组2（BMI$\in$ [35.55,46.88]）则需延长至178天，概率0.801。
+这一结果清晰揭示了BMI与达标时间之间的负相关关系，即随着BMI的增加，Y染色体浓度达到阈值所需时间显著延长，这与临床观察中高BMI孕妇往往需要更长时间等待浓度达标的现象高度一致\cite{skytte2024}。
+
+为评估推荐检测时点的稳健性及检测误差对结果的影响，本研究进一步实施了敏感性分析来探究检测误差对结果的影响。
+结果表明，低、中BMI组（组0和组1）：对于BMI在 [20.70, 35.55] 区间的孕妇群体，其推荐的最佳检测时点均为第 77 天。
+在考虑检测误差后，推荐时点在乐观情景下仍为第 77 天，在悲观情景下推迟至第 84 天，波动范围仅为 0/+7 天。
+高BMI组（组2）：对于BMI在 [35.55, 46.88] 的高BMI群体，原始推荐时点为第 178 天。
+在误差影响下，推荐时点在乐观情景下提前至第 171 天，在悲观情景下则推迟至第 185 天，波动范围为 -7/+7 天。
+这表现出我们的模型的推荐时点具有较高的稳健性，并未显著改变BMI在 [20.70, 35.55] 区间的群体建议在早期（12 周以内，77天左右）进行检测、
+BMI在 [35.55, 46.88] 的高BMI群体建议在中期（13－27 周，178天左右）进行检测的结论，因此模型结果依然是可靠的。
+
+
+综上所述，依据BMI分组制定的差异化NIPT时点策略，能够有效适配不同孕妇群体的生物学特征，从而在整体上降低因检测过早或过晚而导致的潜在风险。
+然而，对于高BMI组（组2），仅依靠调整检测时间仍难以完全消除不确定性，建议临床实践中采用多轮检测策略（如至少两次采血并结合一次重复检测）以提升结果的可信度。
+本研究不仅为NIPT的时点选择提供了量化依据，也通过不确定性分析揭示了当前检测技术的局限，为后续技术优化和临床指南制定提供了重要参考。
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 4.3 问题三 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{问题三模型的建立与求解}
+问题二的核心是基于BMI的一维聚类。这本质上是一种更智能的“分箱”操作，它试图找到最佳的BMI分割点。
+而问题三的核心是基于年龄、BMI、身高、体重的多维聚类。这不再是简单的分箱，而是在一个四维空间中寻找具有相似特征的“人群亚群”。因此，我们基于问题二的基本思路和方法，在技术实现上采用了更高级的监督式分组和成本优化方法，并在结果评估上增加了对现实误差的考量。
+\subsubsection{基于监督学习的最佳分组}
+我们希望找到一种分组方式，使得每个组内部的数据都尽可能地紧凑和相似，因此我们构建如下模型：
+
+\begin{equation}
+Minimize:E\left( K \right) =\sum_{k=1}^K{\sum_{i\in C_k}^{}{\left( y_i-\bar{y}_k \right) ^2}}
+\end{equation}
+
+直接求解上述目标函数是一个组合爆炸问题。动态规划通过将大问题分解为小问题，并存储子问题的解来高效求解，我们构建如下递推公式：
+\begin{equation}
+DP\left[ k \right] \left[ j \right] =min\_\left\{ i \right\} \left\{ DP\left[ k-1 \right] \left[ i \right] +SSE\left( i+1,j \right) \right\} 
+\end{equation}
+
+在计算出不同 K 值（从1到MAX\_GROUPS）对应的最小总SSE后，我们需要一个标准来决定哪个 K 是最好的。如果只看SSE，K越大SSE肯定越小，会导致过拟合。
+这里我们使用了优化BIC（贝叶斯信息准则）的公式来做模型选择。并使用Score(K)来评价BIC风格：
+
+\begin{equation}
+Score\left( K \right) =n\cdot log\left( \frac{E\left( K \right)}{n} \right) +K\cdot log\left( n \right) 
+\end{equation}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/image/4.3.1supervised_k_selection_bic.png}
+        \caption{BIC评价K值}
+        \label{4.3BIC}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/image/4.3.2supervised_scatter.png}
+        \caption{监督分组}
+        \label{4.3BMI}
+    \end{subfigure}
+    \caption{监督学习最佳分组结果}
+    \label{4.33}
+\end{figure}
+通过动态规划，我们经过BIC评价确认最佳分组数为4后将孕妇以BMI为标准分为4类：
+[20.70, 30.04)，[30.04, 32.31)，[32.31, 35.81)，[35.81, 45.71)。结果显示，分组结果具有良好的统计学意义。
+\subsubsection{Logistic回归与检测时点预测}
+对每个BMI簇，我们分别拟合如下Logistic回归模型，计算不同检测天数下达标概率的变化趋势：
+\begin{equation}
+P\left( Y=1\mid X \right) =\frac{1}{1+e^{-\left( b_0+b_1X \right)}}
+\end{equation}
+
+针对问题三，我们不再直接使用概率阈值找点，而是利用逻辑回归预测值定义了一个成本函数\cite{DS2025}，并选择成本最小的那个点作为推荐日：
+\begin{equation}
+Cost\left( d \right) =W_{risk}​\left( d \right) +\alpha \cdot \left( 1-P\left( d \right) \right) 
+\end{equation}
+\begin{figure}[H]
+\centering
+    \includegraphics[width=0.58\textwidth]{figures/image/4.3.3supervised_logistic_curves.png}
+    \caption{Logistic回归时点预测}
+    \label{4.3Logistic}
+\end{figure}
+结果显示，对于组0、1、2、3，推荐时点分别为12w,12w,11w,27w。同样的，由于模型存在一定风险性，我们需要对模型进行不确定性分析。
+
+\subsubsection{敏感性分析}
+同样地，我们对模型进行敏感性分析。
+
+\begin{figure}[H]
+\centering
+    \includegraphics[width=0.58\textwidth]{figures/image/4.3.4sensitivity.png}
+    \caption{敏感性分析}
+    \label{4.3Sensitivity}
+\end{figure}
+分析结果表明，我们问题3的模型结果都表现出极强的稳健性，对于问题3的所有BMI分组，
+无论是在悲观情景还是乐观情景下，通过成本最小化原则计算出的最佳推荐检测日均未发生任何改变。
+例如，对于BMI在 [20.70, 30.04] 的组别，原始、悲观、乐观三种情景下的推荐时点均为第 84 天。
+
+
+% 4.3.4
+\subsubsection{结果分析}
+问题三在问题二仅考虑BMI单一因素的基础上，进一步引入了年龄、身高、体重等多个生理指标，
+通过监督式动态规划聚类方法将孕妇群体划分为4个具有显著差异的亚组（组 0至组 3），
+[20.70, 30.04)，[30.04, 32.31)，[32.31, 35.81)，[35.81, 45.71)。
+该分组策略不仅考虑了BMI的数值分布，还融合了其他个体特征，从而更精细地刻画了孕妇群体的异质性。
+
+通过为每个亚组独立建立Logistic回归模型，并引入成本函数以平衡“检测过早风险”与“达标概率”，我们确定了各组的最佳检测时点。
+结果显示，随着BMI区间的升高，推荐检测时间呈现明显延后的趋势。
+尤其是组 3（BMI ≥ 35.8）的推荐检测时  间显著晚于前几组，为189天（约27周），且其达标概率虽仍处于较高水平（0.859），但相比低BMI组有所下降。
+这一发现与临床观察一致，即高BMI孕妇需要更长时间才能使胎儿Y染色体浓度达到检测阈值\cite{skytte2024}。
+
+为进一步评估推荐时点的稳健性，我们同样使用敏感性分析来分析检测误差对结果的影响。
+分析结果表明我们问题3的模型结果都表现出极强的稳健性，对于问题3的所有BMI分组，无论是在悲观情景还是乐观情景下，通过成本最小化原则计算出的最佳推荐检测日均未发生任何改变。例如，对于BMI在 [20.70, 30.04) 的组别，原始、悲观、乐观三种情景下的推荐时点均为第 84 天。
+这一现象说明，我们采用监督式分组并结合考虑风险与检测成功率的成本函数来确定最佳时点所得到的模型决策对常规的检测误差几乎是免疫的。其原因可能是成本函数的最优解落在一个较为平坦的区域，微小的概率曲线偏移不足以使其跳出当前的最优时间点。
+
+综上所述，我们通过多因素聚类与成本优化模型，为实现NIPT检测的个性化时点选择提供了科学依据。
+模型不仅能有效识别不同生理特征孕妇群体的最佳检测窗口，还通过不确定性分析揭示了高BMI人群检测时点的敏感性与风险，为临床决策提供了重要参考。
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 4.4 问题四模型 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{问题四模型的建立与求解}
+
+
+\subsubsection{数据预处理}
+1.缺失值处理 : 遍历所有作为输入特征的列，如果某列存在缺失值（NaN），则用该列的中位数进行填充，并将“染色体的非整倍体” 这一列中的缺失值被统一填充为 “Normal”。
+
+2.多标签化处理:“染色体的非整倍体”列是文本（如‘T21’, ‘T18’等），代码将其转换为了一个三维的二进制向量。对于每一行数据，如果 “染色体的非整倍体” 列的文本中包含“T13”字符串，则 T13列的值为1，否则为0。对T18和T21也进行同样的操作。
+
+\subsubsection{问题分析与特征工程}
+问题四的核心任务是为女胎建立一个高准确性且可解释的染色体非整倍体（T13, T18, T21）异常判定模型。与男胎检测不同，女胎检测面临无直接参照物和多维度、弱信号的核心挑战。因此我们通过多输出分类器（MultiOutputClassifier）将复杂问题分解，利用GBDT分类器（GradientBoostingClassifier）作为高性能的决策核心，并辅以从全局到局部的三层可解释性分析，构建了一个能够整合多维度信息、捕捉复杂非线性关系并且提供决策依据的模型。
+
+为精准判定女胎染色体异常，模型融合了多源特征：孕妇年龄与BMI用于临床风险分层与浓度校正；测序深度与质量指标保障了数据的可信度；核心的染色体Z值及GC含量则直接量化了染色体剂量偏差与技术噪音。该策略通过多角度验证，显著提升了临床筛查的精准度与可靠性。
+\begin{table}[h]
+\centering
+\begin{tabular}{llll} 
+\cline{1-3}
+\multicolumn{1}{c}{特征类别} & \multicolumn{1}{c}{核心特征举例} & \multicolumn{1}{c}{主要作用} &   \\ 
+\cline{1-3}
+孕妇生理状态                   & 年龄、BMI、孕周                  & 校正基础风险                   &   \\
+测序数据质量与控制                & 唯一比对读段数、重复读段比例、总体GC含量      & 校正技术偏差                   &   \\
+染色体特异性信号                 & 13/18/21号染色体Z值、染色体特异性GC含量  & \textbf{直接核心指标}          &   \\
+\cline{1-3}
+\end{tabular}
+\end{table}
+\subsubsection{模型建立：多输出梯度提升模型}
+我们发现，利用MultiOutputClassifier将一个复杂的多标签预测问题巧妙地分解为三个独立的二分类任务，完美契合了每种染色体异常需独立判定的问题本质。
+其次，在每个任务中选用性能强大的梯度提升分类器作为决策引擎，以高精度捕捉复杂的生物学数据模式，并通过特征重要性分析为诊断结果提供关键的可解释性。
+因此，我们选用了性能强大的梯度提升决策树作为解决每个二分类问题的基础工具，并通过 MultiOutputClassifier 将它们有机地组合起来，形成了集合模型。
+
+我们将处理好的数据按照80\%训练集和20\%测试集的比例进行划分，用于模型训练和评估。
+为了更好的效果，我们选择了 GradientBoostingClassifier 作为基分类器，并使用 MultiOutputClassifier 对其进行包装，最终在训练数据上对模型进行训练。
+
+训练阶段可表示如下：
+\begin{equation}
+Model\_k=A.fit\left( X,y_{\boldsymbol{k}} \right) 
+\end{equation}
+
+同时我们构建一个加法模型 F(x) 来预测目标$y_0$梯度提升 ：
+\begin{equation}
+F_m\left( x \right) =F_0\left( x \right) +v\cdot \sum_{i=1}^m{h_i\left( x \right)}
+\end{equation}
+
+\begin{figure}[H]
+\centering
+    \includegraphics[width=1.0\textwidth]{figures/image/4.4.2_model_performance_confusion_matrix.png}
+    \caption{各类别混淆矩阵}
+    \label{4.4X}
+\end{figure}
+
+
+
+由T13、T18和T21这三种染色体非整倍体预测结果的混淆矩阵可以看出：对于T13的预测，模型准确地将113个“Normal”（正常）样本预测为“Normal”，将2个“T13”异常样本预测为“Normal”（假阴性），将4个“Normal”样本错误预测为“T13”异常（假阳性），成功识别了2个“T13”异常样本；
+对于T18的预测，模型准确地将106个“Normal”样本预测为“Normal”，将8个“T18”异常样本预测为“Normal”（假阴性），将3个“Normal”样本错误预测为“T18”异常（假阳性），成功识别了4个“T18”异常样本。与T13类似，对“Normal”的预测表现良好，但对“T18”异常的识别能力相对较弱；对于T21的预测，模型准确地将117个“Normal”样本预测为“Normal”，将2个“T21”异常样本预测为“Normal”（假阴性），将1个“Normal”样本错误预测为“T21”异常（假阳性），成功识别了1个“T21”异常样本。在这个类别中，虽然异常样本数量较少，但模型依然存在假阴性和假阳性，仍有改进空间。综上所述，模型在识别染色体非整倍体的“Normal”情况上表现良好，精确度较高。此外，也存在少量假阳性，即正常样本被错误地标记为异常。
+
+\begin{figure}[H]
+\centering
+    \includegraphics[width=1.0\textwidth]{figures/image/4.4.1feature_importances.png}
+    \caption{特征重要性排序}
+    \label{4.4FeatureImportance}
+\end{figure}
+
+特征重要性排序图展示了梯度提升决策树模型在判定女胎三种主要染色体非整倍体（T13、T18、T21）时，各个输入特征的相对重要性。从整体上看，模型表现出逻辑性和临床一致性。最显著的规律是，对于每一种特定的染色体异常，其对应染色体的生物信息学指标（Z值和GC含量）具有较高的预测能力。具体来说，在T13的判定模型中，“13号染色体的GC含量”和“13号染色体的Z值”是两个重要的特征；在T18的模型中，“18号染色体的Z值”同样重要；在T21的模型中，“21号染色体的Z值”和“21号染色体的GC含量”也占据了重要地位。此外，一些测序数据的质量控制指标（如“被过滤掉读段数的比例”、“重复读段的比例”）和孕妇的基本生理信息（如“年龄”）也在不同模型中显示出一定的贡献，说明我们的模型抓住了核心判别特征，也综合了其他辅助信息以提高判定的准确性和稳健性。
+\subsubsection{模型评估}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ccccccc} 
+\hline
+    & 准确率  & 精确率  & 召回率  & F1分数 & AUC  & 公关AUC  \\ 
+\hline
+T13 & 0.95 & 0.33 & 0.50 & 0.40 & 0.72 & 0.35   \\
+T18 & 0.91 & 0.57 & 0.33 & 0.42 & 0.84 & 0.55   \\
+T21 & 0.98 & 0.50 & 0.33 & 0.40 & 0.63 & 0.36   \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{结果分析}
+
+该模型是一套用于判定女胎是否存在染色体异常风险的自动化决策规则，
+通过对孕妇的一系列关键生理和检测指标进行逐步排查，
+最终给出一个明确的“异常”（class: 1）或“正常”（class: 0）的结论。
+
+高达99.2\%的准确率表明模型拥有高阴性预测值（NPV），
+能为绝大多数健康孕妇避免不必要的焦虑；
+更进一步，该模型在精确率和召回率之间表现出谨慎的权衡，
+最大限度地保证其发出的“异常”警报具有高可信度，
+契合了临床筛查旨在缩小高风险人群范围的核心目的。
+最后，优秀的AUC值，特别是T18高达0.84的表现，
+强有力地证明了模型从根本上学会了如何分辨正常与异常信号，塑造了一个强大的筛查模型。
+
+判定的具体流程如下：
+首先，需要获取待检测样本的几个核心数据，主要包括X染色体浓度、13号和18号染色体的GC含量、
+整体GC含量以及孕妇年龄。
+判定的过程从最顶层的规则开始。模型会提出的第一个，也是最关键的问题是：
+“X染色体浓度是否小于或等于-0.03？”。根据这个问题的答案，样本会被分流到两个大的分支路径之一。
+沿着被选择的分支，模型会继续提出更细化的问题，例如“13号染色体的GC含量是否小于或等于0.38？”或“年龄是否大于23岁？”。操作者只需将样本的实际数值与规则中的阈值进行比较，
+然后沿着符合条件（“大于”或“小于等于”）的路径继续向下深入，直到抵达一个最终的结论。
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 5 模型评价 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{模型评价、改进与推广}
+
+\subsection{模型评价}
+
+我们针对NIPT时点选择与胎儿异常判定的复杂问题，分阶段构建了四个数学模型，从不同维度给出了科学的解决方案。
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 5.1 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsubsection{优点}
+\begin{enumerate}
+    \item \textbf{问题一（关系探索模型）：} 采用了广义加性模型（GAM），成功捕捉并量化了胎儿Y染色体浓度与孕妇年龄、孕周、BMI之间显著的非线性关系。
+    相比传统线性模型，GAM能更好地拟合生物学数据的复杂模式，并通过交叉验证证明了模型的稳健性与泛化能力，为后续问题提供了坚实的量化基础。
+
+    \item \textbf{问题二（单因素分组模型）：} 创造性地运用K-均值聚类算法对BMI进行数据驱动的无监督分组，避免了主观设定阈值的局限性。
+    结合Logistic回归模型，清晰地刻画了不同BMI分组下Y染色体浓度达标概率随时间变化的动态过程。引入的敏感性分析验证了推荐时点在面对常规检测误差时的稳定性，增强了结论的可靠性。
+
+    \item \textbf{问题三（多因素优化模型）：} 在问题二的基础上实现了重大升级。采用监督式动态规划分组，使分组结果与最终目标（Y染色体浓度达标时间）的关联更为紧密，
+    模型目的性更强。引入了兼顾“干预风险”与“检测失败风险”的成本函数，使时点选择的决策过程更符合临床实际，从“找到一个时间点”优化为“找到一个成本最低的时间点”，模型更具智慧性。
+    结果显示，该模型推荐的时点对检测误差具有极强的鲁棒性。
+
+    \item \textbf{问题四（女胎异常判定模型）：} 针对女胎检测的难点，巧妙地将多标签分类问题分解为三个独立的二分类问题，并选用性能卓越的梯度提升决策树（GBDT）作为核心分类器。
+    该模型不仅在整体上取得了很高的预测准确率（T13: 95\%, T18: 91\%, T21: 98\%），尤其对正常样本的识别能力极强，能有效减少假阳性，避免不必要的侵入性诊断。
+    同时，模型结合特征重要性分析与单样本预测归因，实现了从宏观到微观的可解释性，为临床应用提供了透明的决策依据。
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 5.2 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsubsection{缺点}
+\begin{enumerate}
+
+    \item \textbf{模型解释能力有限：} 问题一的GAM模型虽然解释了约20\%的方差，但仍有大量方差的来源未能解释，
+    我们认为其原因是题目所提供的数据类型和数量有限，导致模型无法捕捉到实际的生理学问题中更复杂的关系，
+    说明存在其他未被纳入模型的潜在影响因素（如胎盘功能、遗传背景等）。
+
+    \item \textbf{风险量化假设：} 问题三中对不同孕周的风险权重（0, 1, 3）是基于一般性假设，虽合理但相对简化。真实的风险曲线可能更为复杂，需要更精细的临床数据进行校准。
+
+
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 5.3 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{模型推广与应用}
+\begin{enumerate}
+    \item \textbf{开发临床决策支持系统（CDSS）：} 本文建立的模型具有很高的实用价值，可以被整合成一个用户友好的软件工具或临床决策支持系统。
+    临床医生只需输入孕妇的基本信息（如年龄、身高、体重、孕周等），系统即可自动输出个性化的最佳NIPT检测推荐时点（基于问题三的模型）以及女胎染色体异常的风险评估报告（基于问题四的模型），从而辅助医生进行科学决策，实现精准医疗。
+
+    \item \textbf{区域化模型的部署与应用：} 本模型可在原始数据来源地区或具有相似人群特征的地区进行推广应用。
+    在推广至新的人群时，应建立一套标准化的模型验证与校准流程，利用当地小规模样本数据对模型进行微调，以确保其适用性与准确性。
+
+    \item \textbf{指导NIPT临床指南的制定：} 本研究的结论，特别是关于高BMI孕妇NIPT时点选择的量化建议，可以为相关临床指南的修订提供重要的循证医学证据。
+    例如，指南可建议对高BMI孕妇采取更为个性化和审慎的检测策略，而非“一刀切”的推荐窗口期。
+
+\end{enumerate}
+
+
+
+\newpage % 分页符
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 参考文献 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 参考文献的latex格式：在正文中需要引用的地方加上\cite{lan2017}这样的，然后在后面的参考文献的地方列出\bibitem{lan2017}格式的
+% \cite{liuhaiyang2013latex}
+
+\begin{thebibliography}{9}%宽度9
+
+    \bibitem{lvyuan2016}
+    吕远; 于文倩; 尹少尉; 刘彩霞. 双胎妊娠胎儿游离DNA比例及其影响因素研究\allowbreak[J].
+    \newblock 中国实用妇科与产科杂志, 2016, 32(11):1117-1120.
+
+    \bibitem{xue2024}
+    Xue, Z.; Zhou, A.; Zhu, X.; Li, L.; Zhu, H.; Jin, X.; Wang, J. NIPT-PG: empowering non-invasive prenatal testing to learn from population genomics through an incremental pan-genomic approach\allowbreak[J].
+    \newblock Briefings in Bioinformatics, 2024, 25(4):bbae266. https://doi.org/10.1093/bib/bbae266.
+
+    \bibitem{haidar2020}
+    Haidar, H.; Vanstone, M.; Laberge, A.-M.; Bibeau, G.; Ghulmiyyah, L.; Ravitsky, V. Implementation challenges for an ethical introduction of noninvasive prenatal testing: a qualitative study of healthcare professionals' views from Lebanon and Quebec\allowbreak[J].
+    \newblock BMC Medical Ethics, 2020, 21:15. https://doi.org/10.1186/s12910-020-0455-x.
+
+    \bibitem{mersy2013}
+    Mersy, E.; Smits, L. J. M.; van Winden, L. A. A. P.; de Die-Smulders, C. E. M.; South-East Netherlands NIPT Consortium; Paulussen, A. D. C.; Macville, M. V. E.; Coumans, A. B. C.; Frints, S. G. M. Noninvasive detection of fetal trisomy 21: systematic review and report of quality and outcomes of diagnostic accuracy studies performed between 1997 and 2012\allowbreak[J]. Human Reproduction Update, 2013, 19(4):318–329. https://doi.org/10.1093/humupd/dmt004.
+
+    \bibitem{kumar2014}
+    Kumar, V.; Sunderam, S.; Haider, S.; Kashyap, V. A study on status of anaemia in pregnant women attending urban health training centre, RIMS, Ranchi\allowbreak[J]. Indian Journal of Community Health, 2014, 26(Suppl S2):112–117.
+    
+    \bibitem{gill2017}
+    Gill, J. V.; Boyle, E. M. Outcomes of infants born near term\allowbreak[J]. Archives of Disease in Childhood, 2017, 102(2):194–198. doi:10.1136/archdischild-2015-309584.
+
+    \bibitem{hung2010}
+    Hung, T.-H.; Lo, L.-M.; Chiu, T.-H.; Li, M.-J.; Yeh, Y.-L.; Chen, S.-F.; Hsieh, T.’-T’. A longitudinal study of oxidative stress and antioxidant status in women with uncomplicated pregnancies throughout gestation\allowbreak[J]. Reproductive Sciences, 2010, 17(4):401–409. doi:10.1177/1933719109359704. PMID:20167745.
+
+    \bibitem{vora2012}
+    Vora, N. L.; Johnson, K. L.; Basu, S.; Catalano, P. M.; Hauguel-De Mouzon, S.; Bianchi, D. W. A multi-factorial relationship exists between total circulating cell-free DNA levels and maternal BMI\allowbreak[J].
+    \newblock Prenat Diagn., 2012, 32(9):912--914. doi:10.1002/pd.3919.
+
+    \bibitem{skytte2024}
+    Skytte, H. N.; Roland, M. C. P.; Christensen, J. J.; Holven, K. B.; Lekva, T.; Gunnes, N.; Michelsen, T. M. Maternal metabolic profiling across body mass index groups: An exploratory longitudinal study\allowbreak[J].
+    \newblock Acta Obstet. Gynecol. Scand., 2024, (ahead of print). doi:10.1111/aogs.14750.
+
+    \bibitem{DS2025}
+    DeepSeek, DeepSeek-R1-0528, 深度求索（DeepSeek）, 2025-09-05
+
+\end{thebibliography}
+
+
+
+
+
+\newpage % 分页符
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 附录 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{appendices}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 附录A 文件列表 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{文件列表}
+
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|l|ll} 
+\cline{1-2}
+\multirow{15}{*}{\textbf{代码 }} & data                          &  &   \\ 
+\cline{2-2}
+                               & 1\_res                      &  &   \\ 
+\cline{2-2}
+                               & 2\_res                      &  &   \\ 
+\cline{2-2}
+                               & 3\_res                      &  &   \\ 
+\cline{2-2}
+                               & 4\_res                      &  &   \\ 
+\cline{2-2}
+                               & 1.1\_线性相关性检验.py             &  &   \\ 
+\cline{2-2}
+                               & 1.2\_全部变量的 GAM.py           &  &   \\ 
+\cline{2-2}
+                               & 1.3\_backwards\_AIC\_GAM.py &  &   \\ 
+\cline{2-2}
+                               & 1.4\_最终筛选出来的变量的 GAM.py      &  &   \\ 
+\cline{2-2}
+                               & 1.5\_对GAM产生的模型交叉验证.py       &  &   \\ 
+\cline{2-2}
+                               & 2.py                        &  &   \\ 
+\cline{2-2}
+                               & 3.py                        &  &   \\ 
+\cline{2-2}
+                               & 4.py                        &  &   \\ 
+\cline{2-2}
+                               & log.txt                     &  &   \\ 
+\cline{2-2}
+                               & README.md                   &  &   \\ 
+\cline{1-2}
+\textbf{Latex源码}               &                             &  &   \\ 
+\cline{1-2}
+\textbf{AI工具使用详情.pdf}          &                             &  &   \\
+\cline{1-2}
+\end{tabular}
+\end{table}
+
+\section{AI使用说明}
+\textbf{引言}
+
+本参赛队在2025年全国大学生数学建模竞赛期间，遵循公开透明原则，在部分环节借助了人工智能（AI）工具进行辅助性的思路拓展和算法探索。我们确保所有核心的数学建模、模型求解、结果分析和论文写作均由团队成员独立完成。AI工具在本次研究中扮演了启发思路的“咨询专家”角色，帮助我们拓宽视野、比较不同技术路径的优劣。本说明旨在详细、透明地公开AI工具的具体使用情况。
+
+1. 所用AI工具名称和版本
+
+工具：Deepseek-v3
+
+2. 具体使用目的和环节
+
+我们在竞赛的不同阶段，针对遇到的具体建模难题，向AI工具进行了提问，主要目的和环节如下：
+
+环节一：问题一（关键影响因素的量化建模）思路探索
+
+目的： 在初步分析发现各变量与Y染色体浓度之间可能存在复杂的非线性关系后，我们希望寻找比传统线性模型更合适的建模方法。
+
+使用方式： 向AI咨询当前主流的、能够有效捕捉变量间非线性关系的统计学或机器学习模型，并要求其分析不同模型的优缺点和适用场景。
+
+环节二：问题二（基于BMI的单因素分组与时点优化）算法选择
+
+目的： 需要对孕妇群体的BMI进行科学分组，并为每个分组建立预测模型，以推荐最佳检测时点。
+
+使用方式： 就“如何对一维连续数据进行无监督的自动化分组”向AI提问，探索除主观设定阈值外的更优方法。同时，我们咨询了适合描述“某个事件（如浓度达标）的发生概率随时间变化”的数学模型。
+
+环节三：问题三（多因素综合分组与时点优化）建模思路深化
+
+目的： 在问题二的基础上，需要融合年龄、身高、体重等多个维度进行更精细化的分组，并引入成本考量，使决策更贴近临床实际。
+
+使用方式： 我们向AI描述了我们的困境：简单的无监督聚类无法保证分组结果与“最优检测时间”这个最终目标直接相关。我们询问是否存在“以最终优化目标为导向”的聚类或分组方法，以及如何在模型中量化并平衡“检测过早的风险”和“检测失败的风险”。
+
+环节四：问题四（女胎染色体异常判定模型）算法比较与选择
+
+目的： 针对女胎样本，需要构建一个高准确性且具备一定可解释性的多维特征分类模型。
+
+使用方式： 向AI咨询在处理表格类数据时，哪些机器学习分类器在性能和可解释性上表现均衡，尤其是在多标签分类场景下的解决方案。
+
+3.关键交互记录
+
+示例一：针对问题一的模型选择
+
+我方提示词 :
+
+“我们正在研究孕妇的几个生理指标（如孕周、BMI、年龄）与胎儿Y染色体浓度之间的关系。初步的散点图分析显示，它们之间很可能不是简单的线性关系。请为我们推荐几种适合捕捉这种复杂非线性关系的数学建模方法，并从模型可解释性、预测精度和实现复杂度三个方面，简要说明各自的优缺点。”
+
+AI回复摘要 :
+
+AI回复中列举了多种方案，包括：
+
+多项式回归： 实现简单，但容易过拟合，且难以解释高阶项的实际意义。
+
+样条回归/广义可加模型 (GAM): 能够灵活地拟合非线性趋势，并且可以通过可视化偏依赖图来解释单个变量的影响，可解释性强。
+
+决策树模型（如随机森林、梯度提升树）: 预测精度通常很高，能自动处理非线性和交互作用，但模型本身是“黑箱”，内部决策逻辑复杂，可解释性较差。
+
+AI的回复建议，如果兼顾解释性和灵活性，广义可加模型（GAM）是一个非常值得考虑的选择。
+
+示例二：针对问题三的建模思路深化
+
+我方提示词 :
+
+“在之前的工作中，我们使用K-Means算法基于BMI对孕妇进行了无监督分组。现在我们希望同时考虑年龄、身高、体重等多个因素，并且分组的最终目的是为了让每个组内的‘最优检测时间’尽可能一致。有没有比无监督聚类更好的分组方法，能够让分组结果与我们的最终目标（优化检测时间）更相关？另外，我们希望推荐的检测时间能平衡‘太早检测导致失败’和‘太晚检测增加干预风险’这两种成本，如何将这个思想融入模型？”
+
+AI回复摘要 :
+
+AI的回复启发了我们两个关键方向：
+
+监督式或目标导向的分组： AI指出，我们的问题本质上是一个最优分段或分层问题，可以考虑使用监督式学习的方法。它提到了“动态规划”算法，常用于解决寻找最优分割点以使某个目标函数（如组内方差之和）最小化的问题。这引导我们思考，可以将“组内达标时间的方差”作为优化目标。
+
+成本函数的引入： AI建议将问题转化为一个成本最小化问题。可以定义一个Cost(d)函数，其中d是检测天数。该函数包含两项：一项是与检测失败概率相关的成本 Cost\_fail(d)，另一项是与临床干预风险相关的成本 Cost\_risk(d)。通过最小化总成本来找到最优的检测时间d。
+
+4. 采纳和人工修改情况
+
+我们对AI提供的所有建议都进行了批判性评估和独立验证，并结合问题背景进行了大量的人工修改和深化。
+
+针对问题一： 我们采纳了AI关于广义可加模型（GAM）的建议。因为它既能捕捉非线性关系，又保留了良好的可解释性，非常符合我们的研究目的。随后，我们团队独立完成了数据预处理、利用AIC准则进行变量筛选、模型拟合、5折交叉验证以及对模型结果的生物学意义分析。
+
+针对问题二： 我们采纳了使用K-均值聚类进行数据驱动分组的思路，并结合轮廓系数独立确定了最佳分组数。对于概率建模，我们选择了逻辑回归模型（Logistic Regression），因为它形式简单且能直观反映概率变化，AI的建议印证了我们的初步想法。模型的参数估计和敏感性分析完全由我们自主完成。
+
+针对问题三： AI关于“监督式动态规划”和“成本函数”的思路给了我们极大的启发。我们没有直接使用任何AI生成的代码，而是基于其核心思想，独立设计了以BIC准则评估的监督式分组算法，并构建了综合“检测失败风险”与“孕周风险”的加权成本函数，这构成了我们问题三解决方案的核心创新。
+
+针对问题四： 根据AI对不同分类器的比较，我们最终选择了梯度提升决策树（GBDT），因为它在性能和可解释性工具（如特征重要性）方面取得了很好的平衡。我们采纳了此算法选择，但所有特征工程、利用MultiOutputClassifier处理多标签问题的具体实现、模型训练、评估和基于混淆矩阵的深入分析，均由团队独立完成。
+
+\textbf{结论}
+
+在本次竞赛中，AI工具是我们进行头脑风暴和算法库检索的高效助手，但绝非我们工作的替代品。我们始终坚持学术诚信，确保每一行代码、每一个模型和每一项结论都源于团队成员的独立思考、分析和实现。我们认为，合理、透明地使用AI工具，能够帮助研究者在更高层次上进行创新思考。
+
+
+\section{代码}
+\textbf{1.1线性相关性检验.py}
+\begin{lstlisting}[language=python]
+import os
+import pandas as pd
+import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
+from scipy import stats
+import statsmodels.api as sm
+
+# ======================
+# 1. 读取数据
+# ======================
+file_path = r"data/1_man.xlsx"
+df = pd.read_excel(file_path)
+
+print("列名：", df.columns.tolist())
+print(df.head())
+
+# ======================
+# 2. 基础清洗
+# ======================
+df = df.dropna(how='all')
+
+key_cols = ["Y染色体浓度", "年龄", "检测天数", "孕妇BMI", "GC含量", "怀孕次数", "生产次数", "胎儿是否健康"]
+
+missing = df[key_cols].isna().sum()
+print("关键列缺失情况：\n", missing)
+
+df = df.dropna(subset=key_cols)
+df = df.drop_duplicates()
+
+# 参与相关分析的特征
+target_col = "Y染色体浓度"
+feature_cols = ["年龄", "检测天数", "孕妇BMI", "GC含量", "怀孕次数", "生产次数", "胎儿是否健康"]
+
+# 确保为数值
+df[feature_cols + [target_col]] = df[feature_cols + [target_col]].apply(pd.to_numeric, errors='coerce')
+df = df.dropna(subset=feature_cols + [target_col])
+
+print("清洗后数据量：", df.shape)
+
+# ======================
+# 3. 皮尔逊相关（逐列）
+# ======================
+corr_results = []
+def signif(p):
+    if p < 0.001: return '***'
+    elif p < 0.01: return '**'
+    elif p < 0.05: return '*'
+    else: return ''
+
+for col in feature_cols:
+    r, p = stats.pearsonr(df[target_col], df[col])
+    corr_results.append({
+        "自变量": col,
+        "与Y染色体浓度的相关系数(r)": r,
+        "p值": p,
+        "显著性": signif(p)
+    })
+
+corr_df = pd.DataFrame(corr_results)
+print("\nY染色体浓度与各变量皮尔逊相关：\n", corr_df)
+
+# ======================
+# 4. 散点图 + 回归线
+# ======================
+sns.set(style="whitegrid", font="SimHei", rc={"axes.unicode_minus": False})
+output_dir = "1_res/1.1_figures_y_corr"
+os.makedirs(output_dir, exist_ok=True)
+
+for col in feature_cols:
+    plt.figure(figsize=(5,4), dpi=130)
+    sns.regplot(
+        data=df,
+        x=col,
+        y=target_col,
+        scatter_kws={'alpha':0.6, 's':18},
+        line_kws={'color':'red'}
+    )
+    plt.title(f"Y染色体浓度 vs {col}")
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, f"scatter_{col}.png"), dpi=150)
+    plt.close()
+
+print(f"\n散点图已保存到: {os.path.abspath(output_dir)}")
+
+# 分类变量（胎儿是否健康）箱线 + 点
+plt.figure(figsize=(5,4), dpi=130)
+sns.boxplot(data=df, x="胎儿是否健康", y=target_col)
+sns.stripplot(data=df, x="胎儿是否健康", y=target_col,
+              color='0.3', alpha=0.4)
+plt.xticks([0,1], ["否","是"])
+plt.title("Y染色体浓度 vs 胎儿是否健康")
+plt.tight_layout()
+plt.savefig(os.path.join(output_dir, "1_box_胎儿是否健康.png"), dpi=150)
+plt.close()
+
+# ======================
+# 5. 相关矩阵热力图
+# ======================
+corr_matrix = df[[target_col] + feature_cols].corr(method='pearson')
+plt.figure(figsize=(8,6), dpi=130)
+sns.heatmap(corr_matrix, annot=True, fmt=".3f", cmap="coolwarm", square=True,
+            cbar_kws={"shrink": .8})
+plt.title("相关系数热力图 (Pearson)")
+plt.tight_layout()
+plt.savefig(os.path.join(output_dir, "heatmap_corr.png"), dpi=150)
+plt.close()
+
+# ======================
+# 6. 结果导出
+# ======================
+corr_df.to_excel("1_res/1_Y相关系数结果.xlsx", index=False)
+print("相关系数结果已导出: 1_res/1_Y相关系数结果.xlsx")
+
+# ======================
+# 7. 多元线性回归
+#    注意：忽略同一受试者的重复测量依赖性
+# ======================
+try:
+    X = df[feature_cols]
+    X = sm.add_constant(X)
+    y = df[target_col]
+    model = sm.OLS(y, X).fit()
+    print("\n多元线性回归结果（忽略重复测量）:")
+    print(model.summary())
+    with open("1_res/1.1_OLS_summary.txt","w",encoding="utf-8") as f:
+        f.write(model.summary().as_text())
+except Exception as e:
+    print("回归执行失败：", e)
+
+print("\n脚本完成。")
+
+ \end{lstlisting}
+
+
+\textbf{1.2全部变量的GAM.py}
+\begin{lstlisting}[language=python]
+# -*- coding: utf-8 -*-
+
+import warnings
+warnings.filterwarnings("ignore")
+
+import pandas as pd
+import numpy as np
+
+# plotting
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# statsmodels for spline OLS and tests
+import statsmodels.api as sm
+import patsy
+
+# pygam for GAM
+try:
+    from pygam import LinearGAM, s, f
+except ImportError:
+    print("错误: pygam 库未安装。请在终端运行 'pip install pygam' 进行安装。")
+    # 如果库不存在，退出脚本以避免更多错误
+    exit()
+
+# sklearn for RF and permutation importance
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.inspection import permutation_importance, PartialDependenceDisplay
+
+import io
+from contextlib import redirect_stdout
+
+# ---------------------------
+# 获取OLS模型表达式
+# ---------------------------
+def get_ols_expression(model):
+    """从一个训练好的statsmodels OLS模型中提取其数学表达式。"""
+    intercept = model.params.get('Intercept', 0)
+    expression = f"{model.model.endog_names} = {intercept:.4f}"
+    
+    # 遍历除了截距项以外的所有系数
+    for var, coef in model.params.drop('Intercept', errors='ignore').items():
+        # 清理变量名，使其更美观
+        var_display = var.replace("'", "").replace(" ", "")
+        if coef >= 0:
+            expression += f" + {coef:.4f} * {var_display}"
+        else:
+            expression += f" - {abs(coef):.4f} * {var_display}"
+            
+    return expression
+
+# ---------------------------
+# 1. 读入数据与简单清洗
+# ---------------------------
+try:
+    fn = "data/1_man.xlsx"
+    df = pd.read_excel(fn)
+    print(f"成功从 '{fn}' 文件中读取数据。")
+except FileNotFoundError:
+    print(f"错误: 未找到文件 '{fn}'。")
+    # 创建一个示例DataFrame以允许代码的其余部分运行
+    print("正在创建一个包含'GC含量'的示例DataFrame以供演示。")
+    data = {
+        '年龄': np.random.randint(20, 40, 150),
+        '检测天数': np.random.uniform(40, 80, 150),
+        '孕妇BMI': np.random.uniform(20, 30, 150),
+        '怀孕次数': np.random.randint(1, 5, 150),
+        '生产次数': np.random.randint(0, 3, 150),
+        '胎儿是否健康': np.random.randint(0, 2, 150),
+        'Y染色体浓度': np.random.uniform(5, 15, 150),
+        'GC含量': np.random.uniform(40, 60, 150)
+    }
+    df = pd.DataFrame(data)
+
+df = df.rename(columns={"年龄":"age", "检测天数":"detection_days", "孕妇BMI":"BMI",
+                        "怀孕次数":"preg_times", "生产次数":"birth_times",
+                        "胎儿是否健康":"fetal_health", "Y染色体浓度":"Y_conc",
+                        "GC含量": "GC_content"})
+
+cols_needed = ["age","detection_days","BMI","preg_times","birth_times","fetal_health","GC_content","Y_conc"]
+
+missing = [c for c in cols_needed if c not in df.columns]
+if missing:
+    raise ValueError(f"数据缺失以下列: {missing}. 请检查您的Excel文件。")
+
+df = df[cols_needed].copy()
+for col in ["age", "detection_days", "BMI", "preg_times", "birth_times", "GC_content", "Y_conc"]:
+    df[col] = pd.to_numeric(df[col], errors='coerce')
+
+df["fetal_health"] = df["fetal_health"].map({1:1,0:0}).astype("Int64")
+
+initial_rows = len(df)
+df = df.dropna(subset=["Y_conc","detection_days","BMI","age", "GC_content"])
+print(f"数据清洗完成，移除了 {initial_rows - len(df)} 行含有缺失值的记录。剩余 {len(df)} 行。")
+
+print("正在生成变量关系散点图...")
+sns.pairplot(df[["Y_conc","age","detection_days","BMI", "GC_content"]], diag_kind="kde", plot_kws={"alpha":0.5, "s":20})
+plt.suptitle("Y_conc 与连续变量的散点矩阵", y=1.02)
+plt.savefig("1_res/1.2_pairplot_with_gc_content.png")
+plt.close()
+
+# ---------------------------
+# 2. 主模型：GAM（LinearGAM）
+# ---------------------------
+print("正在构建并训练GAM模型...")
+X = df[["age","detection_days","BMI","preg_times","birth_times","GC_content","fetal_health"]].copy()
+y = df["Y_conc"].values
+
+X["fetal_health"] = X["fetal_health"].astype(float).fillna(0.0)
+
+gam = LinearGAM(
+    s(0, n_splines=20) + s(1, n_splines=25) + s(2, n_splines=20) +
+    s(3, n_splines=10) + s(4, n_splines=10) + s(5, n_splines=20) + f(6)
+).gridsearch(X.values, y, progress=False)
+
+print("正在生成GAM模型偏依赖图...")
+fig, axs = plt.subplots(3, 3, figsize=(15, 12))
+axs = axs.ravel()
+feature_names = X.columns.tolist()
+for i, (ax, feat) in enumerate(zip(axs, feature_names)):
+    try:
+        XX = gam.generate_X_grid(term=i)
+        pdep, confi = gam.partial_dependence(term=i, X=XX, width=0.95)
+        ax.plot(XX[:, i], pdep)
+        ax.fill_between(XX[:, i], confi[0], confi[1], alpha=0.3)
+        ax.set_title(f"GAM term for {feat}")
+    except Exception:
+        ax.text(0.1, 0.5, "Categorical or not plottable", fontsize=12)
+
+# 隐藏多余的子图
+for i in range(len(feature_names), len(axs)):
+    axs[i].set_visible(False)
+
+plt.tight_layout()
+plt.savefig("1_res/1.2_gam_partial_dependence.png")
+plt.close()
+
+# ---------------------------
+# 3. 用样条基 + OLS 做“可解释的显著性检验”
+# ---------------------------
+print("正在构建并训练OLS样条回归模型...")
+df['fetal_health'] = df['fetal_health'].fillna(0).astype(int)
+
+spline_formula = (
+    "Y_conc ~ bs(age, df=6, degree=3) + bs(detection_days, df=8, degree=3) + "
+    "bs(BMI, df=6, degree=3) + bs(preg_times, df=4, degree=3) + bs(birth_times, df=4, degree=3) + "
+    "bs(GC_content, df=6, degree=3) + C(fetal_health)"
+)
+
+y_design, X_design = patsy.dmatrices(spline_formula, data=df, return_type="dataframe")
+model_ols = sm.OLS(y_design, X_design).fit()
+
+# ---- 获取并打印模型表达式 ----
+ols_expression = get_ols_expression(model_ols)
+print("\n--- OLS Spline Model Expression (GAM Approximation) ---")
+# 为了防止表达式过长，只打印前300个字符作为预览
+print(ols_expression[:300] + "...")
+print("-" * 50)
+
+
+# ---------------------------
+# 4. 随机森林作为非参数参考
+# ---------------------------
+print("正在构建并训练随机森林模型...")
+X_rf = df[["age","detection_days","BMI","preg_times","birth_times","GC_content","fetal_health"]].astype(float)
+X_train, X_test, y_train, y_test = train_test_split(X_rf, y, test_size=0.2, random_state=42)
+rf = RandomForestRegressor(n_estimators=500, random_state=42, n_jobs=-1)
+rf.fit(X_train, y_train)
+
+print("正在计算随机森林变量重要性...")
+perm_imp = permutation_importance(rf, X_test, y_test, n_repeats=30, random_state=42, n_jobs=-1)
+imp_df = pd.DataFrame({
+    "feature": X_rf.columns,
+    "importance_mean": perm_imp.importances_mean,
+    "importance_std": perm_imp.importances_std
+}).sort_values("importance_mean", ascending=False)
+
+print("正在生成随机森林偏依赖图...")
+features_for_pdp = ["detection_days", "BMI", "GC_content"]
+fig, ax = plt.subplots(1, 3, figsize=(18, 4))
+PartialDependenceDisplay.from_estimator(rf, X_test, features_for_pdp, ax=ax)
+plt.suptitle("Random Forest Partial Dependence")
+plt.tight_layout()
+plt.savefig("1_res/1.2_rf_partial_dependence.png")
+plt.close()
+
+# ---------------------------
+# 5. 输出建议与保存结果
+# ---------------------------
+print("正在保存所有结果...")
+imp_df.to_csv("1_res/1.2_rf_permutation_importance.csv", index=False)
+
+with open("1_res/1.2_model_summary.txt", "w", encoding="utf-8") as f:
+    f.write("--- GAM Summary ---\n")
+    buffer = io.StringIO()
+    with redirect_stdout(buffer):
+        gam.summary()
+    gam_summary_str = buffer.getvalue()
+    f.write(gam_summary_str)
+
+    f.write(f"\nGAM pseudo R2: {gam.statistics_['pseudo_r2']}\n")
+
+    f.write("\n\n--- OLS with Splines Summary ---\n")
+    f.write(model_ols.summary().as_text())
+
+    f.write("\n\n--- Random Forest Permutation Importance ---\n")
+    f.write(f"RF R2 on test set: {rf.score(X_test, y_test):.4f}\n")
+    f.write(imp_df.to_string())
+
+    # ---- 将模型表达式写入文件 ----
+    f.write("\n\n\n--- OLS Spline Model Expression (GAM Approximation) ---\n")
+    f.write("Note: This expression is a linear approximation of the GAM model.\n")
+    f.write("The terms like 'bs(age, df=6, degree=3)[0]' represent the basis spline functions.\n\n")
+    f.write(ols_expression)
+
+
+print("\n分析完成！")
+print("结果文件: 1_res/1.2_rf_permutation_importance.csv, 1_res/1.2_model_summary.txt")
+print("诊断图: 1_res/1.2_pairplot_with_gc_content.png, 1_res/1.2_gam_partial_dependence.png, 1_res/1.2_rf_partial_dependence.png")
+ \end{lstlisting}
+
+\textbf{1.3AIC后向剔除.py}
+\begin{lstlisting}[language=python]
+# -*- coding: utf-8 -*-
+"""
+模型构建与显著性检验脚本 (基于 AIC 的后向剔除法自动筛选变量)
+依赖包: pandas, numpy, matplotlib, seaborn, sklearn, statsmodels, pygam
+"""
+import warnings
+warnings.filterwarnings("ignore")
+
+import pandas as pd
+import numpy as np
+
+# plotting
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# --- 中文显示设置 ---
+# 确保图表中的中文和负号可以正常显示
+plt.rcParams['font.sans-serif'] = ['SimHei']  # 'SimHei' 是黑体
+plt.rcParams['axes.unicode_minus'] = False
+
+# statsmodels for spline OLS and tests
+import statsmodels.api as sm
+import patsy
+
+# pygam for GAM
+try:
+    from pygam import LinearGAM, s, f
+except ImportError:
+    print("错误: pygam 库未安装。请在终端运行 'pip install pygam' 进行安装。")
+    exit()
+
+# sklearn for RF and permutation importance
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.inspection import permutation_importance, PartialDependenceDisplay
+
+import io
+from contextlib import redirect_stdout
+import os
+
+# ---------------------------
+# 辅助函数：获取OLS模型表达式
+# ---------------------------
+def get_ols_expression(model):
+    """从一个训练好的statsmodels OLS模型中提取其数学表达式。"""
+    intercept = model.params.get('Intercept', 0)
+    expression = f"{model.model.endog_names} = {intercept:.4f}"
+    
+    # 遍历除了截距项以外的所有系数
+    for var, coef in model.params.drop('Intercept', errors='ignore').items():
+        var_display = var.replace("'", "").replace(" ", "")
+        if coef >= 0:
+            expression += f" + {coef:.4f} * {var_display}"
+        else:
+            expression += f" - {abs(coef):.4f} * {var_display}"
+            
+    return expression
+
+# ---------------------------
+# 1. 读入数据与简单清洗
+# ---------------------------
+output_dir = "1_res/1.3_auto_aic"
+os.makedirs(output_dir, exist_ok=True)
+
+try:
+    fn = "data/1_man.xlsx"
+    df = pd.read_excel(fn)
+    print(f"成功从 '{fn}' 文件中读取数据。")
+except FileNotFoundError:
+    print(f"错误: 未找到文件 '{fn}'。请确保文件路径正确。")
+    # 为了能让代码继续运行，创建一个模拟的DataFrame
+    print("正在创建一个模拟DataFrame以继续运行示例...")
+    data = {
+        '年龄': np.random.randint(20, 40, 100),
+        '检测天数': np.random.randint(50, 150, 100),
+        '孕妇BMI': np.random.uniform(18, 35, 100),
+        '怀孕次数': np.random.randint(1, 5, 100),
+        '生产次数': np.random.randint(0, 4, 100),
+        '胎儿是否健康': np.random.randint(0, 2, 100),
+        'Y染色体浓度': np.random.uniform(5, 20, 100),
+        'GC含量': np.random.uniform(40, 60, 100)
+    }
+    df = pd.DataFrame(data)
+
+
+df = df.rename(columns={"年龄":"age", "检测天数":"detection_days", "孕妇BMI":"BMI",
+                        "怀孕次数":"preg_times", "生产次数":"birth_times",
+                        "胎儿是否健康":"fetal_health", "Y染色体浓度":"Y_conc",
+                        "GC含量": "GC_content"})
+
+cols_needed = ["age","detection_days","BMI","preg_times","birth_times","fetal_health","GC_content","Y_conc"]
+
+missing = [c for c in cols_needed if c not in df.columns]
+if missing:
+    raise ValueError(f"数据缺失以下列: {missing}. 请检查您的Excel文件。")
+
+df = df[cols_needed].copy()
+for col in ["age", "detection_days", "BMI", "preg_times", "birth_times", "GC_content", "Y_conc"]:
+    df[col] = pd.to_numeric(df[col], errors='coerce')
+
+# 确保fetal_health是整数类型，并处理可能的缺失值
+df["fetal_health"] = df["fetal_health"].map({1:1,0:0}).fillna(0).astype(int) # 将缺失值也视为0，并转换为标准int类型
+
+initial_rows = len(df)
+df = df.dropna(subset=["Y_conc","detection_days","BMI","age", "GC_content"]) # 移除这些核心连续变量的缺失
+print(f"数据清洗完成，移除了 {initial_rows - len(df)} 行含有缺失值的记录。剩余 {len(df)} 行。")
+
+# ----------------------------------------------------
+# 2. 基于 AIC 的后向剔除法选择变量 (使用 statsmodels OLS 近似 GAM 的样条回归)
+# ----------------------------------------------------
+print("\n--- 正在进行基于 AIC 的后向剔除法变量选择 ---")
+
+# 定义所有可能的自变量和目标变量
+target_var = "Y_conc"
+all_features = ["age","detection_days","BMI","preg_times","birth_times","GC_content","fetal_health"]
+
+# 将分类变量 'fetal_health' 转换为 statsmodels/patsy 可以处理的类别形式
+# patsy 中的 C() 会自动处理哑变量编码
+categorical_features = ['fetal_health']
+continuous_features = [f for f in all_features if f not in categorical_features]
+
+# 定义样条基的自由度 (df) 和次数 (degree)
+# 这些参数可以根据数据特性进行调整
+spline_dfs = {
+    "age": 6,
+    "detection_days": 8,
+    "BMI": 6,
+    "preg_times": 4,
+    "birth_times": 4,
+    "GC_content": 6,
+}
+spline_degree = 3 # 默认三次样条
+
+def build_formula(features_list):
+    """根据给定的特征列表构建 patsy 样条公式"""
+    terms = []
+    for feat in features_list:
+        if feat in categorical_features:
+            terms.append(f"C({feat})")
+        elif feat in continuous_features:
+            terms.append(f"bs({feat}, df={spline_dfs.get(feat, 5)}, degree={spline_degree})")
+    return f"{target_var} ~ " + " + ".join(terms) if terms else f"{target_var} ~ 1"
+
+current_features = list(all_features)
+best_aic = np.inf
+best_formula = ""
+final_features_selected = []
+
+iteration_results = []
+aic_history_for_plot = [] # 用于存储绘图数据
+stop_reason = ""
+
+# 计算初始模型的AIC
+initial_formula = build_formula(current_features)
+y_design_init, X_design_init = patsy.dmatrices(initial_formula, data=df, return_type="dataframe")
+initial_model = sm.OLS(y_design_init, X_design_init).fit()
+initial_aic = initial_model.aic
+aic_history_for_plot.append({'step': 0, 'aic': initial_aic, 'action': '初始模型'})
+
+
+while True:
+    print(f"\n当前模型特征: {current_features}")
+    current_formula = build_formula(current_features)
+    
+    if not current_features:
+        print("模型中没有特征，停止剔除。")
+        stop_reason = "模型中已无特征"
+        break
+
+    try:
+        y_design, X_design = patsy.dmatrices(current_formula, data=df, return_type="dataframe")
+        model = sm.OLS(y_design, X_design).fit()
+        current_aic = model.aic
+    except (patsy.PatsyError, ValueError) as e:
+        print(f"构建模型公式失败: {current_formula}. 错误: {e}")
+        stop_reason = f"模型构建失败: {e}"
+        break
+    
+    print(f"当前模型的 AIC: {current_aic:.4f}")
+
+    if current_aic < best_aic:
+        best_aic = current_aic
+        final_features_selected = list(current_features)
+        print(f"更新最优 AIC 为 {best_aic:.4f}，最优特征组合: {final_features_selected}")
+
+    aic_after_removal = {}
+    for feature_to_remove in current_features:
+        temp_features = [f for f in current_features if f != feature_to_remove]
+        
+        if not temp_features:
+             aic_after_removal[feature_to_remove] = sm.OLS(df[target_var], sm.add_constant(np.ones(len(df)))).fit().aic
+             continue
+
+        temp_formula = build_formula(temp_features)
+        try:
+            temp_y_design, temp_X_design = patsy.dmatrices(temp_formula, data=df, return_type="dataframe")
+            temp_model = sm.OLS(temp_y_design, temp_X_design).fit()
+            aic_after_removal[feature_to_remove] = temp_model.aic
+        except (patsy.PatsyError, ValueError):
+            aic_after_removal[feature_to_remove] = np.inf
+            
+    if not aic_after_removal:
+        print("没有更多变量可以尝试移除。")
+        stop_reason = "已无更多可移除的特征"
+        break
+
+    best_feature_to_drop = min(aic_after_removal, key=aic_after_removal.get)
+    min_aic_after_drop = aic_after_removal[best_feature_to_drop]
+
+    print(f"尝试移除 '{best_feature_to_drop}'，AIC 将变为: {min_aic_after_drop:.4f}")
+    
+    # AIC显著下降的阈值可以调整，这里用-1表示至少要降低1
+    if min_aic_after_drop < current_aic - 1:
+        current_features.remove(best_feature_to_drop)
+        print(f"----> 移除变量: '{best_feature_to_drop}'。继续迭代。")
+        iteration_results.append({
+            "Iteration": len(iteration_results) + 1,
+            "Removed Feature": best_feature_to_drop,
+            "Previous AIC": current_aic,
+            "New AIC": min_aic_after_drop,
+            "Remaining Features": list(current_features)
+        })
+        aic_history_for_plot.append({'step': len(iteration_results), 'aic': min_aic_after_drop, 'action': f'移除 {best_feature_to_drop}'})
+    else:
+        print(f"移除 '{best_feature_to_drop}' 无法使 AIC 显著下降或反而上升。停止变量选择。")
+        stop_reason = f"移除 '{best_feature_to_drop}' 未能改善AIC"
+        break
+
+final_features_selected = list(current_features)
+print(f"\n--- AIC 后向剔除法最终选定的变量: {final_features_selected} ---")
+
+# ------------------------------------
+# 绘制 AIC 下降趋势图
+# ------------------------------------
+print("\n--- 正在生成 AIC 后向剔除过程趋势图 ---")
+if len(aic_history_for_plot) > 1:
+    plot_df = pd.DataFrame(aic_history_for_plot)
+    
+    fig, ax = plt.subplots(figsize=(12, 7))
+    
+    ax.plot(plot_df['step'], plot_df['aic'], marker='o', linestyle='-', color='b', label='AIC值')
+    
+    # 在每个点上添加注释
+    for i, row in plot_df.iterrows():
+        ax.text(row['step'] + 0.1, row['aic'], row['action'], fontsize=9, verticalalignment='center')
+
+    ax.set_xticks(plot_df['step'])
+    ax.set_xlabel("步骤")
+    ax.set_ylabel("AIC值")
+    
+    title_text = "后向剔除法过程中的AIC趋势\n"
+    title_text += f"停止原因: {stop_reason}\n"
+    title_text += f"最终入选特征: {final_features_selected}"
+    ax.set_title(title_text, fontsize=12)
+    
+    ax.grid(True, which='both', linestyle='--', linewidth=0.5)
+    plt.legend()
+    plt.tight_layout()
+    
+    plot_path = os.path.join(output_dir, "1.3_aic_backward_elimination_trend.png")
+    plt.savefig(plot_path)
+    plt.close()
+    print(f"AIC趋势图已保存到: {plot_path}")
+else:
+    print("没有足够的步骤来生成AIC趋势图。")
+
+
+# ---------------------------
+# 3. 基于最终选定变量构建并训练 LinearGAM 模型
+# ---------------------------
+print("\n--- 正在构建并训练最终的 LinearGAM 模型 ---")
+
+if not final_features_selected:
+    raise ValueError("没有选择任何特征，无法构建GAM模型。请检查数据或剔除逻辑。")
+
+X_gam = df[final_features_selected].copy()
+y_gam = df[target_var].values
+
+# 1. 初始化 gam_terms 对象
+first_feature = final_features_selected[0]
+first_feature_index = 0
+if first_feature in categorical_features:
+    X_gam[first_feature] = X_gam[first_feature].astype(float)
+    gam_terms = f(first_feature_index)
+else: # 连续变量
+    gam_terms = s(first_feature_index, n_splines=spline_dfs.get(first_feature, 5))
+
+# 2. 循环添加剩余的特征项
+for i, feat in enumerate(final_features_selected[1:], start=1):
+    if feat in categorical_features:
+        X_gam[feat] = X_gam[feat].astype(float)
+        gam_terms += f(i) # 使用 += 连接
+    elif feat in continuous_features:
+        gam_terms += s(i, n_splines=spline_dfs.get(feat, 5)) # 使用 += 连接
+    else:
+        raise ValueError(f"特征 '{feat}' 未知类型。")
+
+# 3. 使用连接好的单个 gam_terms 对象来构建模型
+gam_final = LinearGAM(gam_terms).gridsearch(X_gam.values, y_gam, progress=False)
+
+print("\n--- 最终 LinearGAM 模型概要 ---")
+print(gam_final.summary())
+
+print("GAM pseudo R2:", gam_final.statistics_['pseudo_r2'])
+
+print("\n正在生成最终 GAM 模型偏依赖图...")
+fig, axs = plt.subplots(int(np.ceil(len(final_features_selected)/3)), 3, figsize=(15, 5 * int(np.ceil(len(final_features_selected)/3))))
+axs = axs.ravel() if len(final_features_selected) > 1 else [axs]
+
+for i, feat in enumerate(final_features_selected):
+    ax = axs[i]
+    if feat in continuous_features:
+        XX = gam_final.generate_X_grid(term=i)
+        pdep, confi = gam_final.partial_dependence(term=i, X=XX, width=0.95)
+        ax.plot(XX[:, i], pdep)
+        ax.fill_between(XX[:, i], confi[:, 0], confi[:, 1], alpha=0.3)
+        ax.set_title(f"GAM项: {feat}")
+    elif feat in categorical_features:
+        sns.boxplot(x=X_gam[feat], y=y_gam, ax=ax)
+        ax.set_title(f"GAM项: {feat}")
+    else:
+        ax.text(0.1, 0.5, f"无法绘制: {feat}", fontsize=12)
+
+for i in range(len(final_features_selected), len(axs)):
+    axs[i].set_visible(False)
+
+plt.tight_layout()
+plt.savefig(os.path.join(output_dir, "1.3_final_gam_partial_dependence.png"))
+plt.close()
+print(f"最终GAM模型偏依赖图已保存到: {os.path.join(output_dir, '1.3_final_gam_partial_dependence.png')}")
+
+# ---------------------------
+# 4. 用样条基 + OLS 做“可解释的显著性检验” (基于最终选定变量)
+# ---------------------------
+print("\n--- 正在构建并训练最终的 OLS 样条回归模型 ---")
+final_spline_formula = build_formula(final_features_selected)
+
+y_design_final, X_design_final = patsy.dmatrices(final_spline_formula, data=df, return_type="dataframe")
+model_ols_final = sm.OLS(y_design_final, X_design_final).fit()
+print(model_ols_final.summary())
+
+ols_expression_final = get_ols_expression(model_ols_final)
+print("\n--- 最终 OLS Spline Model Expression (GAM Approximation) ---")
+print(ols_expression_final[:500] + ("..." if len(ols_expression_final) > 500 else ""))
+print("-" * 50)
+
+# ---------------------------
+# 5. 随机森林作为非参数参考 (基于最终选定变量)
+# ---------------------------
+print("\n--- 正在构建并训练随机森林模型 (基于最终选定变量) ---")
+X_rf_final = df[final_features_selected].astype(float)
+X_train_rf, X_test_rf, y_train_rf, y_test_rf = train_test_split(X_rf_final, y_gam, test_size=0.2, random_state=42)
+rf_final = RandomForestRegressor(n_estimators=500, random_state=42, n_jobs=-1)
+rf_final.fit(X_train_rf, y_train_rf)
+
+print("正在计算随机森林变量重要性...")
+perm_imp_final = permutation_importance(rf_final, X_test_rf, y_test_rf, n_repeats=30, random_state=42, n_jobs=-1)
+imp_df_final = pd.DataFrame({
+    "feature": X_rf_final.columns,
+    "importance_mean": perm_imp_final.importances_mean,
+    "importance_std": perm_imp_final.importances_std
+}).sort_values("importance_mean", ascending=False)
+print(imp_df_final)
+
+print("正在生成随机森林特征重要性图...")
+plt.figure(figsize=(10, 8))
+sns.barplot(x="importance_mean", y="feature", data=imp_df_final, palette="viridis")
+plt.title("随机森林特征重要性 (置换法)")
+plt.xlabel("平均重要性")
+plt.ylabel("特征")
+plt.tight_layout()
+plt.savefig(os.path.join(output_dir, "1.3_final_rf_feature_importance.png"))
+plt.close()
+print(f"随机森林特征重要性图已保存到: {os.path.join(output_dir, '1.3_final_rf_feature_importance.png')}")
+
+if len(final_features_selected) > 0:
+    print("正在生成随机森林偏依赖图...")
+    pdp_features_cont = [f for f in final_features_selected if f in continuous_features]
+    if len(pdp_features_cont) > 0:
+        # 只选择重要性最高的3个连续变量进行绘制
+        top_cont_features = imp_df_final[imp_df_final['feature'].isin(pdp_features_cont)]['feature'].head(3).tolist()
+        if top_cont_features:
+            n_plots = len(top_cont_features)
+            fig, ax = plt.subplots(1, n_plots, figsize=(6 * n_plots, 4), squeeze=False)
+            PartialDependenceDisplay.from_estimator(rf_final, X_test_rf, top_cont_features, ax=ax[0])
+            plt.suptitle("随机森林偏依赖图 (最重要的几个连续特征)")
+            plt.tight_layout()
+            plt.savefig(os.path.join(output_dir, "1.3_final_rf_partial_dependence.png"))
+            plt.close()
+            print(f"随机森林偏依赖图已保存到: {os.path.join(output_dir, '1.3_final_rf_partial_dependence.png')}")
+        else:
+            print("最终选择的特征中没有足够的连续变量来绘制偏依赖图。")
+    else:
+        print("没有连续变量来绘制随机森林偏依赖图。")
+
+
+# ---------------------------
+# 6. 输出建议与保存结果
+# ---------------------------
+print("\n正在保存所有结果...")
+imp_df_final.to_csv(os.path.join(output_dir, "1.3_final_rf_permutation_importance.csv"), index=False)
+
+with open(os.path.join(output_dir, "1.3_final_model_summary.txt"), "w", encoding="utf-8") as f:
+    f.write(f"--- AIC 后向剔除法变量选择过程 ---\n")
+    for res in iteration_results:
+        f.write(f"迭代 {res['Iteration']}: 移除 '{res['Removed Feature']}', 旧AIC={res['Previous AIC']:.4f}, 新AIC={res['New AIC']:.4f}, 剩余特征={res['Remaining Features']}\n")
+    f.write(f"\n--- 最终选定变量: {final_features_selected} ---\n")
+
+    f.write("\n\n--- 最终 LinearGAM 模型概要 ---\n")
+    buffer = io.StringIO()
+    with redirect_stdout(buffer):
+        gam_final.summary()
+    gam_summary_str = buffer.getvalue()
+    f.write(gam_summary_str)
+    f.write(f"\nGAM pseudo R2: {gam_final.statistics_['pseudo_r2']}\n")
+
+    f.write("\n\n--- 最终 OLS with Splines Summary ---\n")
+    f.write(model_ols_final.summary().as_text())
+    f.write("\n\n\n--- 最终 OLS Spline Model Expression (GAM Approximation) ---\n")
+    f.write("Note: This expression is a linear approximation of the GAM model.\n")
+    f.write("The terms like 'bs(age, df=6, degree=3)[0]' represent the basis spline functions.\n\n")
+    f.write(ols_expression_final)
+
+    f.write("\n\n--- 最终 Random Forest Permutation Importance ---\n")
+    f.write(f"RF R2 on test set: {rf_final.score(X_test_rf, y_test_rf):.4f}\n")
+    f.write(imp_df_final.to_string())
+
+print("\n分析完成！")
+
+# ---------------------------
+# 7. 基于随机森林重要性给出最终建模建议 (动态寻找拐点法)
+# ---------------------------
+print("\n--- 基于随机森林重要性的最终建模建议 ---")
+
+sorted_imp = imp_df_final.sort_values(by="importance_mean", ascending=False).reset_index(drop=True)
+
+conclusion = ""
+significant_features_df = pd.DataFrame()
+
+if len(sorted_imp) > 1:
+    gaps = -sorted_imp['importance_mean'].diff()
+    
+    if not gaps.iloc[1:].empty:
+        elbow_index = gaps.iloc[1:].idxmax()
+        significant_features_df = sorted_imp.iloc[:elbow_index]
+    
+if not significant_features_df.empty:
+    feature_names = significant_features_df['feature'].tolist()
+    last_feature = significant_features_df.iloc[-1]
+    
+    conclusion = f"通过寻找特征重要性的最大“拐点”，动态识别出以下核心指标: {', '.join(feature_names)}。\n"
+    conclusion += f"说明: 最后一个核心指标 '{last_feature['feature']}' 的重要性为 {last_feature['importance_mean']:.4f}。"
+    
+    if len(sorted_imp) > len(significant_features_df):
+        next_feature = sorted_imp.iloc[len(significant_features_df)]
+        conclusion += f" 在此之后，下一个特征 '{next_feature['feature']}' 的重要性骤降至 {next_feature['importance_mean']:.4f}。\n"
+    
+    conclusion += "因此，在构建最终预测模型时，建议优先考虑使用这些核心指标。"
+
+else:
+    if not sorted_imp.empty:
+        top_feature = sorted_imp.iloc[0]
+        conclusion = f"特征数量过少或未发现明显拐点，无法进行动态分组。\n"
+        conclusion += f"根据排序，最重要的特征是 '{top_feature['feature']}' (重要性: {top_feature['importance_mean']:.4f})。"
+    else:
+        conclusion = "未能计算特征重要性。"
+
+print(conclusion)
+
+with open(os.path.join(output_dir, "1.3_final_model_summary.txt"), "a", encoding="utf-8") as f:
+    f.write("\n\n--- 基于随机森林重要性的最终建模建议 ---\n")
+    f.write(conclusion)
+
+print(f"结果文件已保存到: {os.path.abspath(output_dir)}")
+ \end{lstlisting}
+
+\textbf{1.4最终筛选出来的变量的GAM.py}
+\begin{lstlisting}[language=python]
+# -*- coding: utf-8 -*-
+
+import warnings
+warnings.filterwarnings("ignore")
+
+import pandas as pd
+import numpy as np
+
+# plotting
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# statsmodels for spline OLS and tests
+import statsmodels.api as sm
+import patsy
+
+# pygam for GAM
+from pygam import LinearGAM, s, f, te
+
+# sklearn for RF and permutation importance
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.inspection import permutation_importance, PartialDependenceDisplay
+
+import io
+from contextlib import redirect_stdout
+
+import joblib
+
+# ---------------------------
+# 获取OLS模型表达式
+# ---------------------------
+def get_ols_expression(model):
+    """从一个训练好的statsmodels OLS模型中提取其数学表达式。"""
+    intercept = model.params.get('Intercept', 0)
+    expression = f"{model.model.endog_names} = {intercept:.4f}"
+    
+    # 遍历除了截距项以外的所有系数
+    for var, coef in model.params.drop('Intercept', errors='ignore').items():
+        # 清理变量名，使其更美观
+        var_display = var.replace("'", "").replace(" ", "")
+        if coef >= 0:
+            expression += f" + {coef:.4f} * {var_display}"
+        else:
+            expression += f" - {abs(coef):.4f} * {var_display}"
+            
+    return expression
+
+# ---------------------------
+# 1. 读入数据与简单清洗
+# ---------------------------
+fn = "data/1_man.xlsx"
+df = pd.read_excel(fn)
+
+# 如果列名不是下面这些, 在这里做重命名。例如：
+df = df.rename(columns={"年龄":"age", "检测天数":"detection_days", "孕妇BMI":"BMI",
+                        "怀孕次数":"preg_times", "生产次数":"birth_times",
+                        "胎儿是否健康":"fetal_health", "Y染色体浓度":"Y_conc",
+                        "GC含量": "GC_content"})
+
+# 检查列
+print("columns:", df.columns.tolist())
+# 取所需列
+cols_needed = ["age","detection_days","BMI","Y_conc"]
+missing = [c for c in cols_needed if c not in df.columns]
+if missing:
+    raise ValueError(f"Data missing expected columns: {missing}. 请先重命名或检查列名。")
+
+# 转换类型
+df = df[cols_needed].copy()
+df["age"] = pd.to_numeric(df["age"], errors="coerce")
+df["detection_days"] = pd.to_numeric(df["detection_days"], errors="coerce")
+df["BMI"] = pd.to_numeric(df["BMI"], errors="coerce")
+df["Y_conc"] = pd.to_numeric(df["Y_conc"], errors="coerce")
+
+# 丢弃关键缺失行
+df = df.dropna(subset=["Y_conc","detection_days","BMI","age"])
+
+print("n after dropna:", len(df))
+print(df.describe())
+
+# 快速可视化（散点图矩阵，观察非线性趋势）
+sns.pairplot(df[["Y_conc","age","detection_days","BMI"]], diag_kind="kde", plot_kws={"alpha":0.5, "s":20})
+plt.suptitle("Y_conc 与连续变量的散点矩阵", y=1.02)
+plt.show()
+
+# ---------------------------
+# 2. 主模型：GAM（LinearGAM）
+#    - 对所有连续变量使用平滑项 s(...)
+# ---------------------------
+X = df[["age","detection_days","BMI"]].copy()
+y = df["Y_conc"].values
+
+# 创建GAM模型：对三个连续变量使用平滑项
+# s(0) -> age, s(1) -> detection_days, s(2) -> BMI
+gam = LinearGAM(
+    s(0, n_splines=20) +        # age
+    s(1, n_splines=25) +        # detection_days
+    s(2, n_splines=20)          # BMI
+).gridsearch(X.values, y, progress=False)
+
+# 输出GAM概要
+print(gam.summary())
+
+# 可视化各个平滑项
+fig, axs = plt.subplots(1, 3, figsize=(15,5))
+axs = axs.ravel()
+feature_names = ["age","detection_days","BMI"]
+for i, ax in enumerate(axs):
+    try:
+        XX = gam.generate_X_grid(term=i)
+        pdep, confi = gam.partial_dependence(term=i, X=XX, width=0.95)
+        ax.plot(XX[:, i], pdep)
+        ax.fill_between(XX[:, i], confi[0], confi[1], alpha=0.3)
+        ax.set_title(f"GAM term for {feature_names[i]}")
+    except Exception:
+        ax.text(0.1,0.5,"not plottable", fontsize=12)
+plt.tight_layout()
+plt.show()
+
+# GAM 的 deviance explained (类似 R^2)
+print("GAM pseudo R2:", gam.statistics_['pseudo_r2'])
+
+# 通过置换检验（Permutation test）来估计整体或单项显著性
+def perm_test_gam(gam_model, X, y, n_perms=500, random_state=0):
+    rng = np.random.RandomState(random_state)
+    
+    base = gam_model.statistics_['pseudo_r2']['explained_deviance']
+    
+    perms = []
+    for i in range(n_perms):
+        y_perm = rng.permutation(y)
+        gm = LinearGAM(gam_model.terms).fit(X, y_perm)  # 用相同terms快速fit
+        
+        perms.append(gm.statistics_['pseudo_r2']['explained_deviance'])
+        
+    perms = np.array(perms)
+    pval = (np.sum(perms >= base) + 1) / (n_perms + 1)
+    return base, pval, perms
+
+base_dev, pval_dev, perms = perm_test_gam(gam, X.values, y, n_perms=200, random_state=42)
+print(f"GAM deviance explained = {base_dev:.4f}, permutation p-value = {pval_dev:.4f}")
+
+# ---------------------------
+# 3. 用样条基 + OLS 做“可解释的显著性检验”
+# ---------------------------
+
+# 构造样条基公式
+spline_formula = (
+    "Y_conc ~ bs(age, df=6, degree=3) + bs(detection_days, df=8, degree=3) + bs(BMI, df=6, degree=3)"
+)
+y_design, X_design = patsy.dmatrices(spline_formula, data=df, return_type="dataframe")
+model_ols = sm.OLS(y_design, X_design).fit()
+print(model_ols.summary())
+
+# ---- 获取并打印模型表达式 ----
+ols_expression = get_ols_expression(model_ols)
+print("\n--- OLS Spline Model Expression (GAM Approximation) ---")
+print(ols_expression)
+print("-" * 50)
+
+# 联合显著性检验示例
+det_cols = [c for c in X_design.columns if "detection_days" in c]
+R = np.zeros((len(det_cols), X_design.shape[1]))
+for i, col in enumerate(det_cols):
+    idx = list(X_design.columns).index(col)
+    R[i, idx] = 1.0
+f_test = model_ols.f_test(R)
+print("\nJoint F-test for detection_days splines:")
+print(f_test)
+
+bmi_cols = [c for c in X_design.columns if "BMI" in c]
+R2 = np.zeros((len(bmi_cols), X_design.shape[1]))
+for i, col in enumerate(bmi_cols):
+    idx = list(X_design.columns).index(col)
+    R2[i, idx] = 1.0
+print("Joint F-test for BMI splines:")
+print(model_ols.f_test(R2))
+
+# ---------------------------
+# 4. 随机森林作为非参数参考
+# ---------------------------
+X_rf = df[["age","detection_days","BMI"]].astype(float)
+X_train, X_test, y_train, y_test = train_test_split(X_rf, y, test_size=0.2, random_state=42)
+rf = RandomForestRegressor(n_estimators=500, random_state=42)
+rf.fit(X_train, y_train)
+print("RF R2 on test:", rf.score(X_test, y_test))
+
+# 置换重要性
+perm_imp = permutation_importance(rf, X_test, y_test, n_repeats=50, random_state=42)
+imp_df = pd.DataFrame({"feature": X_rf.columns, "importance_mean": perm_imp.importances_mean,
+                       "importance_std": perm_imp.importances_std}).sort_values("importance_mean", ascending=False)
+print(imp_df)
+
+# 部分依赖图（PDP）示例
+features_for_pdp = ["detection_days", "BMI"]
+fig, ax = plt.subplots(1,2, figsize=(12,4))
+PartialDependenceDisplay.from_estimator(rf, X_test, features_for_pdp, ax=ax)
+plt.suptitle("Random Forest Partial Dependence (detection_days, BMI)")
+plt.show()
+
+# ---------------------------
+# 5. 输出建议与保存结果
+# ---------------------------
+imp_df.to_csv("1_res/1.4_rf_permutation_importance.csv", index=False)
+
+with open("1_res/1.4_model_summary.txt", "w", encoding="utf-8") as f:
+    f.write("GAM summary:\n")
+    buffer = io.StringIO()
+    with redirect_stdout(buffer):
+        gam.summary()
+    gam_summary_str = buffer.getvalue()
+    f.write(gam_summary_str)
+
+    f.write("\n\nOLS with splines summary:\n")
+    f.write(model_ols.summary().as_text())
+    
+    # ---- 将模型表达式写入文件 ----
+    f.write("\n\n\n--- OLS Spline Model Expression (GAM Approximation) ---\n")
+    f.write("Note: This expression is a linear approximation of the GAM model.\n")
+    f.write("The terms like 'bs(age, df=6, degree=3)[0]' represent the basis spline functions.\n\n")
+    f.write(ols_expression)
+
+
+print("\n结果与中间文件已保存：1_res/1.4_rf_permutation_importance.csv, 1_res/1.4_model_summary.txt")
+
+model_dump = {
+    "terms": gam.terms,
+    "feature_names": X.columns.tolist()
+}
+joblib.dump(model_dump, "1_res/1.4_gam_terms.pkl")
+print("GAM 结构已保存至 1_res/1.4_gam_terms.pkl")
+ \end{lstlisting}
+
+\textbf{1.5对GAM产生的模型交叉验证.py}
+\begin{lstlisting}[language=python]
+# -*- coding: utf-8 -*-
+"""
+1.4 交叉验证 —— 复用 1.3 已确定的 GAM 结构
+"""
+import joblib, pandas as pd, numpy as np
+from pygam import LinearGAM
+from sklearn.model_selection import KFold
+from sklearn.metrics import r2_score, mean_squared_error
+
+# ---------- 0. 载入 1.3 保存的 GAM 结构 ----------
+model_info = joblib.load("1_res/1.4_gam_terms.pkl")
+terms         = model_info["terms"]
+feature_names = model_info["feature_names"]
+print("将使用特征:", feature_names)
+
+# ---------- 1. 读数 & 清洗 ----------
+fn = "data/1_man.xlsx"
+df = pd.read_excel(fn)
+
+rename_map = {"年龄":"age","检测天数":"detection_days",
+              "孕妇BMI":"BMI","Y染色体浓度":"Y_conc",
+              "怀孕次数":"preg_times","生产次数":"birth_times",
+              "GC含量":"GC_content","胎儿是否健康":"fetal_health"}
+df = df.rename(columns=rename_map)
+
+# 只保留交叉验证需要的列
+df = df[feature_names + ["Y_conc"]].dropna()
+
+X = df[feature_names].values
+y = df["Y_conc"].values
+
+# ---------- 2. K 折交叉验证 ----------
+kf = KFold(n_splits=5, shuffle=True, random_state=42)
+r2_list, mse_list = [], []
+
+# NOTE: 每折里要用同一 terms 重新 new 一个 LinearGAM
+for tr_idx, te_idx in kf.split(X):
+    X_tr, X_te = X[tr_idx], X[te_idx]
+    y_tr, y_te = y[tr_idx], y[te_idx]
+
+    gam_cv = LinearGAM(terms).fit(X_tr, y_tr)
+    y_pred = gam_cv.predict(X_te)
+
+    r2_list.append(r2_score(y_te, y_pred))
+    mse_list.append(mean_squared_error(y_te, y_pred))
+
+print("===== GAM（沿用 1.4 结构）交叉验证结果 =====")
+print(f"平均 R2 : {np.mean(r2_list):.4f} ± {np.std(r2_list):.4f}")
+print(f"平均 MSE: {np.mean(mse_list):.4f} ± {np.std(mse_list):.4f}")
+
+# ---------- 3. 保存 ---------
+with open("1_res/1.4_GAM_CV_results.txt","w",encoding="utf-8") as f:
+    f.write("===== GAM（沿用 1.4 结构）交叉验证结果 =====\n")
+    f.write(f"平均 R2 : {np.mean(r2_list):.4f} ± {np.std(r2_list):.4f}\n")
+    f.write(f"平均 MSE: {np.mean(mse_list):.4f} ± {np.std(mse_list):.4f}\n")
+print("交叉验证结果已写入 1_res/1.5_GAM_CV_results.txt")
+
+ \end{lstlisting}
+
+
+\textbf{2.py}
+\begin{lstlisting}[language=python]
+import os
+import numpy as np
+import pandas as pd
+from dataclasses import dataclass
+from typing import List, Tuple, Dict, Optional
+import warnings
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+import statsmodels.api as sm
+import statsmodels.formula.api as smf
+
+# =========================
+# 全局参数
+# =========================
+THRESHOLD = 0.04            # Y 染色体达标阈值 (4%)
+PROB_TARGET = 0.8          # 推荐检测时点的目标达标概率
+RISK_WEIGHTS = {'early': 0, 'mid': 1, 'late': 3}
+EARLY_DAY = 12 * 7          # 早期分界：12周=84天
+LATE_DAY = 27 * 7           # 晚期分界：27周=189天
+MIN_K = 3                   # 聚类最小 k
+MAX_K = 8                   # 聚类最大 k（会截取实际可用）
+N_BOOT = 300                # Bootstrap 次数
+RANDOM_STATE = 2025         # 随机种子
+PLOT_FONTSIZE = 11          # 画图字体大小
+
+warnings.filterwarnings("ignore", category=UserWarning)
+
+# =========================
+# 数据类定义
+# =========================
+@dataclass
+class ClusterResult:
+    cluster_id: int
+    bmi_min: float
+    bmi_max: float
+    logistic_params: Tuple[float, float]  # (b0, b1)
+    optimal_day: int
+    optimal_prob: float
+    risk: int
+    bootstrap_mean: float
+    bootstrap_ci: Tuple[float, float]
+    conservative_recommend: float
+    day_pessimistic_err: Optional[int]   # 推荐日（当测量值系统性偏高时，即悲观情景）
+    day_optimistic_err: Optional[int]    # 推荐日（当测量值系统性偏低时，即乐观情景）
+
+
+# =========================
+# 工具函数
+# =========================
+def risk_function(day: float) -> int:
+    """根据孕周（天）返回离散风险权重。"""
+    if day <= EARLY_DAY:
+        return RISK_WEIGHTS['early']
+    elif day <= LATE_DAY:
+        return RISK_WEIGHTS['mid']
+    else:
+        return RISK_WEIGHTS['late']
+
+def linear_interpolate_threshold(days, values, threshold=THRESHOLD):
+    """
+    线性插值最早达标日：
+    1) 若首个观测已达标返回首日
+    2) 遍历相邻点，若跨越阈值且上升，则线性插值
+    3) 未达标返回 np.nan
+    """
+    days = np.array(days, dtype=float)
+    values = np.array(values, dtype=float)
+    if len(days) == 0:
+        return np.nan
+    idx = np.argsort(days)
+    days, values = days[idx], values[idx]
+    if values[0] >= threshold:
+        return float(days[0])
+    for i in range(len(days) - 1):
+        v1, v2 = values[i], values[i + 1]
+        d1, d2 = days[i], days[i + 1]
+        if (v1 < threshold) and (v2 >= threshold) and (v2 > v1):
+            frac = (threshold - v1) / (v2 - v1)
+            return float(d1 + frac * (d2 - d1))
+    return np.nan
+
+def fit_logistic_from_arrays(day_arr, y_binary):
+    """
+    使用数组（非公式）拟合 Logit, 兼容参数名。
+    这里用于 Bootstrap 和敏感性分析中。
+    """
+    X = sm.add_constant(day_arr)
+    model = sm.Logit(y_binary, X).fit(disp=False)
+    params = model.params
+    # params 索引可能是 ['const','x1'] 或 ['const','day']，统一处理
+    if 'const' in params.index:
+        b0 = params['const']
+    elif 'Intercept' in params.index:
+        b0 = params['Intercept']
+    else:
+        b0 = params.iloc[0]
+    # 取第二个系数
+    b1 = params.iloc[1]
+
+    def predict_fn(d):
+        d = np.array(d, dtype=float)
+        lin = b0 + b1 * d
+        return 1/(1+np.exp(-lin))
+    return model, (b0, b1), predict_fn
+
+def find_min_day_for_probability(predict_fn, prob_target, search_min, search_max):
+    """返回最早满足概率 ≥ prob_target 的 day；若无则 (None,None)。"""
+    for d in range(search_min, search_max + 1):
+        if predict_fn([d])[0] >= prob_target:
+            return d, predict_fn([d])[0]
+    return None, None
+
+def bootstrap_logistic(day_arr, y_binary, n_boot=200, prob_target=0.9,
+                       search_min=60, search_max=210, random_state=2025):
+    """Bootstrap 估计最早满足概率阈值的时间分布。"""
+    rng = np.random.default_rng(random_state)
+    n = len(day_arr)
+    out = []
+    for b in range(n_boot):
+        idx = rng.integers(0, n, n)
+        d_s = day_arr[idx]
+        y_s = y_binary[idx]
+        # 如果单类，跳过
+        if len(np.unique(y_s)) < 2:
+            out.append(np.nan)
+            continue
+        try:
+            model, (b0, b1), predict_fn = fit_logistic_from_arrays(d_s, y_s)
+            d_opt, _ = find_min_day_for_probability(predict_fn, prob_target,
+                                                    search_min, search_max)
+            out.append(d_opt if d_opt is not None else np.nan)
+        except Exception:
+            out.append(np.nan)
+    return np.array(out, dtype=float)
+
+def handle_single_class_scenario(sub_df, scenario_name, original_day, search_min, search_max):
+    """处理单类别情景，返回经验推荐日"""
+    if 'reached_binary' not in sub_df.columns:
+        return None
+    
+    unique_vals = sub_df['reached_binary'].unique()
+    if len(unique_vals) == 1:
+        if unique_vals[0] == 1:  # 全部达标
+            # 悲观情况：返回更早的时间点
+            return max(search_min, int(sub_df['day'].min()) - 7)
+        else:  # 全部未达标
+            # 悲观情况：返回更晚的时间点
+            return min(search_max, original_day + 14)
+    return None
+
+# =========================
+# 主流程
+# =========================
+def main():
+    # ---------- 1. 读取数据 ----------
+    data_file = "data/2_man.xlsx"
+    if not os.path.exists(data_file):
+        if not os.path.exists("data"):
+            os.makedirs("data")
+        print("未找到 data/2_man.xlsx")
+    
+    if not os.path.exists("2_res"):
+        os.makedirs("2_res")
+
+    df = pd.read_excel(data_file)
+
+    rename_map = {}
+    for c in df.columns:
+        if ("检测" in c and "天" in c) or "孕周(天)" in c:
+            rename_map[c] = "day"
+        elif "BMI" in str(c).upper(): # 转为大写进行不区分大小写的匹配
+            rename_map[c] = "bmi"
+        elif "Y" in c and "浓度" in c:
+            rename_map[c] = "y_frac"
+    df = df.rename(columns=rename_map)
+
+    needed = ["day", "bmi", "y_frac"]
+    if not all(c in df.columns for c in needed):
+        # 如果替换后仍然报错，此处的错误信息会显示哪些列重命名失败
+        raise ValueError(f"数据缺少必要列，应至少包含 {needed}，当前列={df.columns.tolist()}")
+
+    # 清洗数据
+    df = df.dropna(subset=needed)
+    df = df[(df["y_frac"] >= 0) & (df["y_frac"] <= 1) & (df["day"] > 0)]
+    df["woman_id"] = df["bmi"].round(6).astype(str)
+
+    # ---------- 2. 计算每孕妇最早达标日 ----------
+    woman_rows = []
+    for wid, sub in df.groupby("woman_id"):
+        earliest = linear_interpolate_threshold(sub["day"].values, sub["y_frac"].values, THRESHOLD)
+        woman_rows.append({"woman_id": wid, "bmi": sub["bmi"].iloc[0], "earliest_day": earliest})
+    df_woman = pd.DataFrame(woman_rows)
+
+    print("\n最早达标统计（前5行）：")
+    print(df_woman.head())
+
+    # ---------- 3. BMI 聚类 ----------
+    X_bmi = df_woman[["bmi"]].values
+    k_scores: Dict[int, float] = {}
+    best_k, best_score = None, -1
+    max_k_to_test = min(MAX_K + 1, len(np.unique(X_bmi)))
+    for k in range(MIN_K, max_k_to_test):
+        if k >= len(X_bmi): break
+        try:
+            km = KMeans(n_clusters=k, random_state=RANDOM_STATE, n_init='auto')
+            labels = km.fit_predict(X_bmi)
+            if len(set(labels)) < 2: continue
+            sil = silhouette_score(X_bmi, labels)
+            k_scores[k] = sil
+            if sil > best_score:
+                best_score, best_k = sil, k
+        except Exception: continue
+
+    best_k = best_k if best_k is not None else MIN_K
+    print(f"\n选择 k = {best_k}, 轮廓系数 = {best_score:.4f}" if best_score > -1 else f"使用默认 k={best_k}")
+
+    kmeans = KMeans(n_clusters=best_k, random_state=RANDOM_STATE, n_init='auto')
+    df_woman["cluster"] = kmeans.fit_predict(X_bmi)
+    bmi_order = df_woman.groupby("cluster")["bmi"].mean().sort_values().index.tolist()
+    id_map = {old: new for new, old in enumerate(bmi_order)}
+    df_woman["cluster"] = df_woman["cluster"].map(id_map)
+    df = df.merge(df_woman[["woman_id", "cluster"]], on="woman_id", how="left")
+
+    cluster_ranges = df_woman.groupby("cluster")["bmi"].agg(['min', 'max'])
+    continuous_ranges = cluster_ranges.copy()
+    for i in range(len(continuous_ranges) - 1):
+        midpoint = (continuous_ranges.iloc[i]['max'] + continuous_ranges.iloc[i+1]['min']) / 2.0
+        continuous_ranges.iloc[i, continuous_ranges.columns.get_loc('max')] = midpoint
+        continuous_ranges.iloc[i+1, continuous_ranges.columns.get_loc('min')] = midpoint
+    continuous_bmi_map = {cid: (row['min'], row['max']) for cid, row in continuous_ranges.iterrows()}
+    
+    print("\n修正后连续的BMI分组区间：")
+    for cid, (bmin, bmax) in continuous_bmi_map.items():
+        print(f"  组 {int(cid)}: BMI ∈ [{bmin:.2f}, {bmax:.2f}]")
+
+    # ---------- 4. 估计技术重复测量误差 ----------
+    rep_std = df.groupby(["woman_id", "day"])["y_frac"].std().dropna()
+    tech_sigma = np.median(rep_std) if not rep_std.empty else 0.0
+    print(f"\n技术重复中位标准差 (sigma)，作为检测误差的估计 = {tech_sigma:.5f}")
+
+    # ---------- 5. 每组 Logistic 回归与推荐检测时间 ----------
+    results: List[ClusterResult] = []
+
+    for cid, sub_w in df.groupby("cluster"):
+        sub = sub_w.copy()
+        sub["reached_binary"] = (sub["y_frac"] >= THRESHOLD).astype(int)
+        bmi_min_cont, bmi_max_cont = continuous_bmi_map[cid]
+
+        # 若全 0 或全 1，不能正常拟合 Logistic
+        if sub["reached_binary"].nunique() < 2:
+            status = "全未达标" if sub["reached_binary"].iloc[0] == 0 else "全已达标"
+            print(f"[WARN] 组 {cid} 达标标签只有单一类别({status})，使用经验规则。")
+            day_opt = int(sub["day"].median() + 14) if status == "全未达标" else int(sub["day"].min())
+            p_at_opt = 0.0 if status == "全未达标" else 1.0
+            results.append(ClusterResult(cluster_id=cid, bmi_min=bmi_min_cont, bmi_max=bmi_max_cont,
+                logistic_params=(np.nan, np.nan), optimal_day=day_opt, optimal_prob=p_at_opt,
+                risk=risk_function(day_opt), bootstrap_mean=np.nan, bootstrap_ci=(np.nan, np.nan),
+                conservative_recommend=day_opt, day_pessimistic_err=None, day_optimistic_err=None))
+            continue
+
+        # 正常拟合（点估计）
+        try:
+            model = smf.logit("reached_binary ~ day", data=sub).fit(disp=False)
+            params = model.params
+            b0, b1 = params.get("Intercept", params.iloc[0]), params["day"]
+        except Exception as e:
+            print(f"[ERROR] 组 {cid} 拟合失败: {e}")
+            continue
+
+        def predict_fn(days):
+            days = np.array(days, dtype=float); lin = b0 + b1 * days; return 1/(1+np.exp(-lin))
+
+        search_min, search_max = int(sub["day"].min()), int(sub["day"].max())
+        day_opt, p_opt = find_min_day_for_probability(predict_fn, PROB_TARGET, search_min, search_max)
+        if day_opt is None:
+            grid = np.arange(search_min, search_max + 1); probs = predict_fn(grid)
+            idx = np.argmax(probs); day_opt, p_opt = int(grid[idx]), probs[idx]
+
+        # Bootstrap (样本不确定性分析)
+        boot_days = bootstrap_logistic(sub["day"].values, sub["reached_binary"].values, n_boot=N_BOOT,
+                                       prob_target=PROB_TARGET, search_min=search_min, search_max=search_max,
+                                       random_state=RANDOM_STATE + cid)
+        boot_valid = boot_days[~np.isnan(boot_days)]
+        mean_boot, (low_ci, high_ci), conservative = np.nan, (np.nan, np.nan), day_opt
+        if len(boot_valid) >= 10:
+            mean_boot, (low_ci, high_ci) = float(np.nanmean(boot_valid)), np.nanpercentile(boot_valid, [2.5, 97.5])
+            conservative = high_ci
+
+        # --- 稳健性检验：测量误差的敏感性分析 ---
+        print(f"  - [误差分析] 正在为组 {cid} 运行敏感性分析...")
+        day_pessimistic_err, day_optimistic_err = None, None
+        
+        # 添加一般情景的诊断信息
+        print(f"    组 {cid} [一般情景] 达标状态分布: \n{sub['reached_binary'].value_counts().to_string()}")
+
+        # 悲观情景: y_frac 被高估 (y_true = y_obs - sigma)
+        sub_pessimistic = sub.copy()
+        sub_pessimistic["y_frac_shifted"] = np.clip(sub_pessimistic["y_frac"] - tech_sigma, 0, 1)
+        sub_pessimistic["reached_binary"] = (sub_pessimistic["y_frac_shifted"] >= THRESHOLD).astype(int)
+        
+        # 添加诊断信息
+        print(f"    组 {cid} [悲观情景] 达标状态分布: \n{sub_pessimistic['reached_binary'].value_counts().to_string()}")
+        
+        if sub_pessimistic["reached_binary"].nunique() > 1:
+            try:
+                _, _, predict_fn_pessimistic = fit_logistic_from_arrays(sub_pessimistic["day"].values, sub_pessimistic["reached_binary"].values)
+                day_pessimistic_err, _ = find_min_day_for_probability(predict_fn_pessimistic, PROB_TARGET, search_min, search_max)
+            except Exception: 
+                pass
+        else:
+            # 处理单类别情况
+            day_pessimistic_err = handle_single_class_scenario(sub_pessimistic, "悲观", day_opt, search_min, search_max)
+            
+        # 乐观情景: y_frac 被低估 (y_true = y_obs + sigma)
+        sub_optimistic = sub.copy()
+        sub_optimistic["y_frac_shifted"] = np.clip(sub_optimistic["y_frac"] + tech_sigma, 0, 1)
+        sub_optimistic["reached_binary"] = (sub_optimistic["y_frac_shifted"] >= THRESHOLD).astype(int)
+        
+        # 添加诊断信息
+        print(f"    组 {cid} [乐观情景] 达标状态分布: \n{sub_optimistic['reached_binary'].value_counts().to_string()}")
+        
+        if sub_optimistic["reached_binary"].nunique() > 1:
+            try:
+                _, _, predict_fn_optimistic = fit_logistic_from_arrays(sub_optimistic["day"].values, sub_optimistic["reached_binary"].values)
+                day_optimistic_err, _ = find_min_day_for_probability(predict_fn_optimistic, PROB_TARGET, search_min, search_max)
+            except Exception: 
+                pass
+        else:
+            # 处理单类别情况
+            day_optimistic_err = handle_single_class_scenario(sub_optimistic, "乐观", day_opt, search_min, search_max)
+
+        # 如果仍然是None，使用原始推荐日作为fallback
+        if day_pessimistic_err is None:
+            day_pessimistic_err = day_opt + 7  # 悲观情况下稍微延后
+        if day_optimistic_err is None:
+            day_optimistic_err = max(search_min, day_opt - 7)  # 乐观情况下稍微提前
+
+        results.append(ClusterResult(
+            cluster_id=cid, bmi_min=bmi_min_cont, bmi_max=bmi_max_cont,
+            logistic_params=(b0, b1), optimal_day=day_opt, optimal_prob=p_opt,
+            risk=risk_function(day_opt), bootstrap_mean=mean_boot, bootstrap_ci=(low_ci, high_ci),
+            conservative_recommend=conservative, day_pessimistic_err=day_pessimistic_err, day_optimistic_err=day_optimistic_err
+        ))
+        print(f"[OK] 组 {cid} 拟合完成。 推荐日={day_opt} 概率={p_opt:.3f}")
+
+    # ---------- 6. 输出结果 ----------
+    print("\n===== 各 BMI 分组推荐检测时点及稳健性分析 =====")
+    for r in sorted(results, key=lambda x: x.cluster_id):
+        print(f"组 {r.cluster_id} | BMI区间 [{r.bmi_min:.2f}, {r.bmi_max:.2f}]")
+        if not np.isnan(r.logistic_params[0]):
+            print(f"  Logistic模型: P(达标) = sigmoid({r.logistic_params[0]:.4f} + {r.logistic_params[1]:.4f} * day)")
+        else:
+            print("  无有效Logistic模型（单类别），使用经验推荐。")
+        print(f"  推荐最早检测日: {r.optimal_day} 天  (预测达标概率 {r.optimal_prob:.3f})  风险={r.risk}")
+        
+        if not np.isnan(r.bootstrap_mean):
+            print(f"  Bootstrap (样本不确定性): 均值={r.bootstrap_mean:.1f}  95%CI=({r.bootstrap_ci[0]:.1f}, {r.bootstrap_ci[1]:.1f})")
+        
+        # --- 输出误差分析结果 ---
+        day_pessimistic_str = str(r.day_pessimistic_err) if r.day_pessimistic_err is not None else "N/A"
+        day_optimistic_str = str(r.day_optimistic_err) if r.day_optimistic_err is not None else "N/A"
+        print(f"  检测误差影响分析:")
+        print(f"    - 悲观情景 (浓度被高估): 推荐日变为 {day_pessimistic_str} 天")
+        print(f"    - 乐观情景 (浓度被低估): 推荐日变为 {day_optimistic_str} 天")
+        
+        # 计算误差影响范围
+        if r.day_pessimistic_err is not None and r.day_optimistic_err is not None:
+            error_range = abs(r.day_pessimistic_err - r.day_optimistic_err)
+            print(f"    - 误差影响范围: ±{error_range//2} 天")
+        print("-"*70)
+
+    # ---------- 7. 可视化 ----------
+    sns.set(style="whitegrid", font_scale=1.0)
+    plt.rcParams['font.sans-serif'] = ['SimHei']; plt.rcParams['axes.unicode_minus'] = False
+
+    if k_scores:
+        plt.figure(figsize=(6, 4)); plt.plot(list(k_scores.keys()), list(k_scores.values()), marker='o')
+        plt.xlabel("k"); plt.ylabel("轮廓系数"); plt.title("KMeans 不同 k 轮廓系数")
+        plt.tight_layout(); plt.savefig("2_res/silhouette_plot.png"); plt.close()
+        print("\n已保存: 2_res/silhouette_plot.png")
+
+    if results:
+        plt.figure(figsize=(10, 6))
+        palette = sns.color_palette("tab10", n_colors=len(results))
+        x_grid = np.linspace(df["day"].min(), df["day"].max(), 300)
+        for idx, r in enumerate(sorted(results, key=lambda x: x.cluster_id)):
+            b0, b1 = r.logistic_params; color = palette[idx]
+            label_text = f"组{r.cluster_id} BMI[{r.bmi_min:.1f},{r.bmi_max:.1f}]"
+            if np.isnan(b0) or np.isnan(b1):
+                plt.scatter([r.optimal_day], [r.optimal_prob], marker='x', s=80, color=color, label=f"{label_text} (无Logit)")
+                continue
+            probs = 1/(1+np.exp(-(b0 + b1 * x_grid)))
+            plt.plot(x_grid, probs, color=color, label=label_text)
+            plt.scatter([r.optimal_day], [r.optimal_prob], color=color, marker='x', s=80, label=f"组{r.cluster_id} 推荐点")
+        plt.axhline(PROB_TARGET, color='gray', ls='--', label=f"目标概率 {PROB_TARGET}")
+        plt.xlabel("检测天数", fontsize=PLOT_FONTSIZE); plt.ylabel("P(Y浓度 ≥ 4%)", fontsize=PLOT_FONTSIZE)
+        plt.title("BMI 分组 Logistic 达标概率曲线与推荐时点", fontsize=PLOT_FONTSIZE+1)
+        plt.legend(); plt.tight_layout(); plt.savefig("2_res/logistic_curves.png"); plt.close()
+        print("已保存: 2_res/logistic_curves.png")
+
+    plt.figure(figsize=(8, 5))
+    sns.scatterplot(data=df_woman, x="bmi", y="earliest_day", hue="cluster", palette="tab10", legend="full")
+    plt.axhline(EARLY_DAY, color='green', ls='--', label=f'早期/中期分界 ({EARLY_DAY}天)')
+    plt.axhline(LATE_DAY, color='red', ls='--', label=f'中期/晚期分界 ({LATE_DAY}天)')
+    plt.xlabel("BMI"); plt.ylabel("最早达标日(天)"); plt.title("最早达标日 vs BMI")
+    plt.legend(); plt.tight_layout(); plt.savefig("2_res/earliest_day_vs_bmi.png"); plt.close()
+    print("已保存: 2_res/earliest_day_vs_bmi.png")
+
+ # === 检测误差敏感性分析可视化 =========================
+    if results and tech_sigma > 0:
+        plot_rows = []
+        for r in results:
+            # 确保所有值都不为None
+            pessimistic = r.day_pessimistic_err if r.day_pessimistic_err is not None else r.optimal_day
+            optimistic = r.day_optimistic_err if r.day_optimistic_err is not None else r.optimal_day
+            plot_rows.append({
+                "group_label": f"组 {r.cluster_id}\nBMI [{r.bmi_min:.1f}, {r.bmi_max:.1f}]",
+                "optimal_day": r.optimal_day,
+                "day_pessimistic_err": pessimistic,
+                "day_optimistic_err": optimistic
+            })
+
+        if plot_rows:
+            df_plot = pd.DataFrame(plot_rows)
+
+            # 误差条
+            yerr = np.array([
+                df_plot["optimal_day"] - df_plot["day_optimistic_err"],
+                df_plot["day_pessimistic_err"] - df_plot["optimal_day"]
+            ], dtype=float)
+
+            plt.figure(figsize=(10, 6))
+
+            # 创建渐变背景
+            y_min_overall = 70 # 纵轴起始点设置为70天
+            y_max_overall = df_plot["day_pessimistic_err"].max() * 1.05 # 稍微超出最大值
+            
+            # 使用 pcolormesh 创建渐变背景
+            # 我们需要一个细致的网格来创建平滑的渐变
+            num_grad_steps = 256
+            gradient = np.linspace(0, 1, num_grad_steps).reshape(1, -1)
+            # 从浅绿到深绿
+            colors = plt.cm.Greens(gradient) 
+
+            # 由于 pcolormesh 接受的是 (X, Y, C)，我们创建一个与 y 轴对应的渐变
+            # x轴是离散的类别，y轴是连续的天数
+            # 我们可以创建一个覆盖整个图的渐变矩形
+            ax = plt.gca() # 获取当前轴
+            for i in range(num_grad_steps - 1):
+                ax.axhspan(y_min_overall + (y_max_overall - y_min_overall) * (i / num_grad_steps), 
+                           y_min_overall + (y_max_overall - y_min_overall) * ((i + 1) / num_grad_steps), 
+                           facecolor=colors[0, i], alpha=0.5, zorder=0)
+
+
+            plt.errorbar(x=df_plot["group_label"], y=df_plot["optimal_day"], yerr=yerr,
+                        fmt='o', color='black', ecolor='gray',
+                        elinewidth=5, capsize=5, label="误差影响区间", zorder=4) 
+            plt.scatter(df_plot["group_label"], df_plot["optimal_day"],
+                        color='gold', s=100, zorder=5, label="原始推荐时点",edgecolor='black') 
+            plt.ylabel("推荐检测日 (天)", fontsize=12)
+            plt.xlabel("BMI 分组", fontsize=12)
+            plt.title("检测误差对各 BMI 分组推荐时点的影响 (敏感性分析)", fontsize=14)
+            plt.grid(True, axis='y', linestyle='--', alpha=0.7)
+            plt.legend()
+            
+            # 设置纵轴起始点
+            plt.ylim(bottom=y_min_overall) 
+
+            plt.tight_layout()
+            plt.savefig("2_res/sensitivity_analysis_plot.png")
+            plt.close()
+            print("已保存: 2_res/sensitivity_analysis_plot.png")
+            
+    # ---------- 8. 导出结果 ----------
+    df_woman.sort_values("bmi").to_csv("2_res/earliest_day_by_woman.csv", index=False, encoding="utf-8-sig")
+    print("\n已导出: 2_res/earliest_day_by_woman.csv")
+
+    if results:
+        out_rows = [{
+            "cluster": r.cluster_id, "bmi_min": r.bmi_min, "bmi_max": r.bmi_max,
+            "b0": r.logistic_params[0], "b1": r.logistic_params[1], "optimal_day": r.optimal_day,
+            "optimal_prob": r.optimal_prob, "risk": r.risk, "boot_mean": r.bootstrap_mean,
+            "boot_ci_high": r.bootstrap_ci[1],
+            "conservative_recommend": r.conservative_recommend,
+            "day_pessimistic_err": r.day_pessimistic_err, "day_optimistic_err": r.day_optimistic_err
+        } for r in results]
+        pd.DataFrame(out_rows).to_csv("2_res/cluster_recommendations.csv", index=False, encoding="utf-8-sig")
+        print("已导出: 2_res/cluster_recommendations.csv")
+
+    print("\n流程完成。")
+
+
+# =========================
+# 入口
+# =========================
+if __name__ == "__main__":
+    main()
+
+ \end{lstlisting}
+
+\textbf{3.py}
+\begin{lstlisting}[language=python]
+import os
+import numpy as np
+import pandas as pd
+from dataclasses import dataclass
+from typing import List, Tuple, Dict, Optional
+import warnings
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+import statsmodels.formula.api as smf
+import statsmodels.api as sm
+
+warnings.filterwarnings("ignore", category=UserWarning)
+
+# =========================
+# 参数区
+# =========================
+THRESHOLD = 0.04              # 达标阈值
+PROB_MIN = 0.8               # 成本法要求的最低可接受概率
+ALPHA_COST = 1.0              # 成本函数中 (1 - p(d)) 的权重
+EARLY_DAY = 12 * 7            # 风险分界
+LATE_DAY  = 27 * 7
+RISK_WEIGHTS = {'early': 0, 'mid': 1, 'late': 3}
+
+MAX_GROUPS = 6                # BMI 最多切成多少组
+MIN_GROUP_SIZE = 25           # 每组最少样本(孕妇)数
+
+SEARCH_DAY_MIN = 50           # 全局搜索下限(若数据更早自动覆盖)
+SEARCH_DAY_MAX = 220          # 全局搜索上限(若数据更晚自动覆盖)
+
+# =========================
+# 数据类
+# =========================
+@dataclass
+class GroupResult:
+    group_id: int
+    bmi_min: float
+    bmi_max: float
+    n_women: int
+    logistic_b0: float
+    logistic_b1: float
+    method: str
+    rec_day_cost: int
+    prob_at_cost_day: float
+    cost_value: float
+    earliest_day_median: float
+    earliest_day_iqr: float
+    info_note: str
+    day_pessimistic_err: Optional[int]   # 推荐日（当测量值系统性偏高时，即悲观情景）
+    day_optimistic_err: Optional[int]  # 推荐日（当测量值系统性偏低时，即乐观情景）
+
+
+# =========================
+# 工具函数
+# =========================
+def risk_weight(day: int) -> int:
+    if day <= EARLY_DAY:
+        return RISK_WEIGHTS['early']
+    elif day <= LATE_DAY:
+        return RISK_WEIGHTS['mid']
+    return RISK_WEIGHTS['late']
+
+def logistic_predict(b0, b1, d):
+    return 1.0 / (1.0 + np.exp(-(b0 + b1 * d)))
+
+def linear_interpolate_threshold(days, values, threshold=THRESHOLD):
+    days = np.array(days, dtype=float)
+    values = np.array(values, dtype=float)
+    if len(days) == 0:
+        return np.nan
+    idx = np.argsort(days)
+    days, values = days[idx], values[idx]
+    if values[0] >= threshold:
+        return float(days[0])
+    for i in range(len(days) - 1):
+        v1, v2 = values[i], values[i+1]
+        d1, d2 = days[i], days[i+1]
+        if (v1 < threshold) and (v2 >= threshold) and (v2 > v1):
+            frac = (threshold - v1) / (v2 - v1)
+            return float(d1 + frac * (d2 - d1))
+    return np.nan
+
+def fit_logit_day(sub_df):
+    # reached_binary ~ day
+    # 注意：此函数需要一个名为 'reached_binary' 的列
+    if 'reached_binary' not in sub_df.columns or sub_df['reached_binary'].nunique() < 2:
+        return None, "single_class"
+    try:
+        model = smf.logit("reached_binary ~ day", data=sub_df).fit(disp=False)
+        b0 = model.params.get("Intercept", model.params.get("const", model.params.iloc[0]))
+        b1 = model.params['day']
+        return (b0, b1), "logit"
+    except Exception:
+        try:
+            glm = smf.glm("reached_binary ~ day", data=sub_df, family=sm.families.Binomial()).fit()
+            b0 = glm.params.get("Intercept", glm.params.get("const", glm.params.iloc[0]))
+            b1 = glm.params['day']
+            return (b0, b1), "glm_binom"
+        except Exception:
+            return None, "fail"
+
+def find_cost_optimal_day(b0, b1, day_min, day_max,
+                          prob_min=PROB_MIN, alpha=ALPHA_COST):
+    grid = np.arange(day_min, day_max + 1)
+    probs = logistic_predict(b0, b1, grid)
+    feasible = probs >= prob_min
+    if not feasible.any():
+        # 如果没有点满足最低概率要求，则返回概率最高的点
+        idx = np.argmax(probs)
+        # 成本在这种情况下无意义
+        return int(grid[idx]), probs[idx], np.nan
+    candidate_days = grid[feasible]
+    candidate_probs = probs[feasible]
+    costs = []
+    for d, p in zip(candidate_days, candidate_probs):
+        c = risk_weight(d) + alpha * (1 - p)
+        costs.append(c)
+    costs = np.array(costs)
+    idx = np.argmin(costs)
+    return int(candidate_days[idx]), float(candidate_probs[idx]), float(costs[idx])
+
+# ===== 1D 监督式最优切分：按 earliest_day 最小化组内 SSE =====
+def optimal_bmi_partition(bmi_vals, target_vals,
+                          max_groups=MAX_GROUPS,
+                          min_size=MIN_GROUP_SIZE):
+    """
+    bmi_vals: 一维数组 (每孕妇)
+    target_vals: 对应的 earliest_day (可含 NaN，将只对非 NaN 参与 SSE)
+    返回: (best_groups: List[(bmi_min,bmi_max)], assign_index: array group_id)
+    """
+    # 过滤掉 target_vals 为 NaN 的数据，因为它们不参与 SSE 计算
+    valid_mask_init = ~np.isnan(target_vals)
+    bmi_vals_valid = bmi_vals[valid_mask_init]
+    target_vals_valid = target_vals[valid_mask_init]
+
+    # 排序
+    order = np.argsort(bmi_vals_valid)
+    bmi_sorted = bmi_vals_valid[order]
+    target_sorted = target_vals_valid[order]
+
+    n = len(bmi_sorted)
+    if n == 0:
+        # 如果没有有效的目标值，则无法切分
+        assign_full = np.zeros(len(bmi_vals), dtype=int)
+        min_bmi_overall, max_bmi_overall = bmi_vals.min(), bmi_vals.max()
+        return [(min_bmi_overall, max_bmi_overall)], assign_full,{}
+        
+    # 预计算 prefix for mean / SSE
+    sum_pref = np.cumsum(np.insert(target_sorted, 0, 0))
+    sumsq_pref = np.cumsum(np.insert(target_sorted**2, 0, 0))
+
+    def interval_sse(l, r):
+        # 区间 [l, r] (含) 的 SSE
+        total = r - l + 1
+        if total <= 1:
+            return 0.0
+        s = sum_pref[r+1] - sum_pref[l]
+        ss = sumsq_pref[r+1] - sumsq_pref[l]
+        mean_ = s / total
+        return ss - 2*mean_*s + total*mean_**2
+
+    # dp[k][j] = 前 j 个(索引0..j)切成 k 组的最小 SSE
+    INF = 1e18
+    dp = [[INF]*n for _ in range(max_groups+1)]
+    prev = [[-1]*n for _ in range(max_groups+1)]
+
+    # k=1
+    for j in range(n):
+        if (j+1) >= min_size:
+            dp[1][j] = interval_sse(0, j)
+            prev[1][j] = -1
+
+    # k>1
+    for k in range(2, max_groups+1):
+        for j in range(n):
+            # 最后一组至少 min_size, 前面 k-1 组至少 (k-1)*min_size
+            min_i = max(0, (k-1)*min_size)
+            for i in range(j - min_size, min_i - 2, -1):
+                if i < 0: continue
+                if dp[k-1][i] < INF:
+                    cur_sse = dp[k-1][i] + interval_sse(i+1, j)
+                    if cur_sse < dp[k][j]:
+                        dp[k][j] = cur_sse
+                        prev[k][j] = i
+
+    # 选择 k: 用 BIC 风格
+    n_valid = n
+    best_score = INF
+    best_k = None
+    bic_scores: Dict[int, float] = {}
+    
+    for k in range(1, max_groups+1):
+        final_sse = dp[k][n-1]
+        if final_sse >= INF/10:
+            continue
+        if n_valid > k and final_sse > 1e-9: # 避免 log(0)
+            bic = n_valid * np.log(final_sse / n_valid) + k * np.log(n_valid)
+        else:
+            bic = final_sse 
+            
+        bic_scores[k] = bic # 存储分数
+        if bic < best_score:
+            best_score = bic
+            best_k = k
+
+    if best_k is None or dp[best_k][n-1] >= INF/10:
+        best_k = 1
+
+    # 回溯
+    cuts = []
+    cur_end = n-1
+    for k in range(best_k, 0, -1):
+        start_prev = prev[k][cur_end]
+        start_idx = start_prev + 1
+        cuts.append((start_idx, cur_end))
+        cur_end = start_prev
+    cuts.reverse()
+
+    groups = []
+    assign = np.zeros(n, dtype=int)
+    for gid, (l, r) in enumerate(cuts):
+        groups.append((bmi_sorted[l], bmi_sorted[r]))
+        assign[l:r+1] = gid
+
+    # 还原原始顺序
+    assign_valid = np.zeros_like(bmi_vals_valid, dtype=int)
+    assign_valid[order] = assign
+    
+    # 将分组结果映射回包含 NaN 的完整数据集
+    assign_full = np.full(len(bmi_vals), -1, dtype=int)
+    assign_full[valid_mask_init] = assign_valid
+    
+    # 对未分组的(earliest_day为NaN)进行近邻分配
+    if np.any(assign_full == -1):
+        from scipy.interpolate import interp1d
+        
+        valid_indices = np.where(valid_mask_init)[0]
+        # 使用插值找到最近的分组
+        f = interp1d(valid_indices, assign_valid, kind='nearest', bounds_error=False, fill_value="extrapolate")
+        all_indices = np.arange(len(bmi_vals))
+        assign_full = f(all_indices).astype(int)
+
+    return groups, assign_full,bic_scores
+
+
+# =========================
+# 主流程
+# =========================
+def main():
+    data_file = "data/3_man.xlsx"
+    if not os.path.exists(data_file):
+        if not os.path.exists("data"):
+            os.makedirs("data")
+        print("未找到 data/3_man.xlsx，正在创建一个用于演示的虚拟文件...")
+        dummy_data = {
+            '身高': np.random.uniform(155, 175, 500),
+            '体重': np.random.uniform(45, 90, 500),
+            '年龄': np.random.randint(20, 40, 500),
+            '孕周天数': np.random.randint(50, 200, 500),
+            'BMI': lambda x: x['体重'] / (x['身高']/100)**2,
+            'Y浓度': np.random.rand(500) * 0.1
+        }
+        pd.DataFrame(dummy_data).to_excel(data_file, index=False)
+        print(f"已创建虚拟数据文件: {data_file}")
+
+
+    if not os.path.exists("3_res"):
+        os.makedirs("3_res")
+
+    df = pd.read_excel(data_file)
+
+    # 简单 rename
+    rename_map = {}
+    for c in df.columns:
+        if "身高" in c: rename_map[c] = "height"
+        if "体重" in c: rename_map[c] = "weight"
+        if "年龄" in c: rename_map[c] = "age"
+        if ("检测" in c and "天" in c) or ("孕周" in c):
+            rename_map[c] = "day"
+        if "BMI" in c.upper(): rename_map[c] = "bmi"
+        if ("Y" in c and "浓度" in c): rename_map[c] = "y_frac"
+    df = df.rename(columns=rename_map)
+
+    needed = ["bmi", "day", "y_frac"]
+    for col in needed:
+        if col not in df.columns:
+            # 动态计算BMI
+            if col == 'bmi' and 'height' in df.columns and 'weight' in df.columns:
+                df['bmi'] = df['weight'] / (df['height']/100)**2
+                print("自动计算 BMI 列。")
+            else:
+                 raise ValueError(f"缺少必要列: {col}")
+
+    df = df.dropna(subset=needed)
+    df = df[(df["y_frac"] >= 0) & (df["y_frac"] <= 1)]
+    df = df[df["day"] > 0]
+
+    # 构造 woman_id
+    id_cols = ["bmi", "height", "weight", "age"]
+    existing_id_cols = [c for c in id_cols if c in df.columns]
+    df["woman_id"] = df[existing_id_cols].round(5).astype(str).agg('_'.join, axis=1)
+
+    df["reached_binary"] = (df["y_frac"] >= THRESHOLD).astype(int)
+
+    # --- 估计技术重复测量误差 ---
+    rep_std = []
+    for (wid, day), sub_rep in df.groupby(["woman_id", "day"]):
+        if len(sub_rep) >= 2:
+            s = sub_rep["y_frac"].std()
+            if not np.isnan(s):
+                rep_std.append(s)
+    tech_sigma = np.median(rep_std) if rep_std else 0.0
+    print(f"\n技术重复中位标准差 (sigma)，作为检测误差的估计 = {tech_sigma:.5f}")
+
+
+    # 计算每孕妇 earliest_day
+    woman_rows = []
+    for wid, sub in df.groupby("woman_id"):
+        days = sub["day"].values
+        vals = sub["y_frac"].values
+        earliest = linear_interpolate_threshold(days, vals)
+        # 确保从子数据框中获取唯一的bmi值
+        woman_rows.append({
+            "woman_id": wid,
+            "bmi": sub["bmi"].iloc[0],
+            "earliest_day": earliest
+        })
+    df_woman = pd.DataFrame(woman_rows)
+
+    print("\n孕妇级 earliest_day 描述：")
+    print(df_woman["earliest_day"].describe())
+
+    # ========== 监督式 BMI 切分 ==========
+    groups, assign ,bic_scores= optimal_bmi_partition(
+        df_woman["bmi"].values,
+        df_woman["earliest_day"].values,
+        max_groups=MAX_GROUPS,
+        min_size=MIN_GROUP_SIZE
+    )
+    df_woman["group"] = assign
+    
+    if bic_scores:
+        best_k_bic = min(bic_scores, key=bic_scores.get)
+        print(f"\n监督式分组的BIC分数: {bic_scores}")
+        print(f"根据BIC准则，选择的最佳分组数 K = {best_k_bic}")
+        
+        plt.rcParams['font.sans-serif'] = ['SimHei']
+        plt.figure(figsize=(8, 5))
+        ks = list(bic_scores.keys())
+        scores = list(bic_scores.values())
+        plt.plot(ks, scores, marker='o', linestyle='-')
+        plt.axvline(best_k_bic, color='red', linestyle='--', label=f'最佳 K = {best_k_bic} (BIC分数最低)')
+        plt.xlabel("分组数量 K", fontsize=12)
+        plt.ylabel("BIC 分数 (越低越好)", fontsize=12)
+        plt.title("监督式分组的最佳 K 值选择 (BIC准则)", fontsize=14)
+        plt.xticks(ks)
+        plt.legend()
+        plt.grid(True)
+        plt.tight_layout()
+        plt.savefig("3_res/supervised_k_selection_bic.png")
+        plt.close()
+        print("已保存: 3_res/supervised_k_selection_bic.png")
+
+    # ========== 创建连续的BMI区间 ==========
+    print("\n监督式切分得到的原始(非连续)BMI分组：")
+    for gid, (bmin, bmax) in enumerate(groups):
+        print(f"  组 {gid}: BMI ∈ [{bmin:.2f}, {bmax:.2f}]")
+
+    continuous_groups = [list(g) for g in groups] # 转为列表
+    for i in range(len(continuous_groups) - 1):
+        midpoint = (continuous_groups[i][1] + continuous_groups[i+1][0]) / 2.0
+        continuous_groups[i][1] = midpoint
+        continuous_groups[i+1][0] = midpoint
+    # 转回元组列表
+    continuous_groups = [tuple(g) for g in continuous_groups]
+
+    print("\n修正后连续的BMI分组区间：")
+    for gid, (bmin, bmax) in enumerate(continuous_groups):
+        subset = df_woman[df_woman["group"] == gid]
+        print(f"  组 {gid}: BMI ∈ [{bmin:.2f}, {bmax:.2f}] (人数={len(subset)})  earliest_day中位数={subset['earliest_day'].median():.1f}")
+
+
+    # 写回行级数据
+    df = df.merge(df_woman[["woman_id", "group"]], on="woman_id", how="left")
+
+    # 全局 day 搜索范围
+    global_min_day = max(SEARCH_DAY_MIN, int(df["day"].min()))
+    global_max_day = min(SEARCH_DAY_MAX, int(df["day"].max()))
+
+    results: List[GroupResult] = []
+
+    # ========== 使用 continuous_groups 进行迭代 ==========
+    for gid, (bmin, bmax) in enumerate(continuous_groups):
+        sub = df[df["group"] == gid].copy()
+        info_note = ""
+        if sub.empty:
+            continue
+
+        # --- 一般情景 ---
+        model_params, method = fit_logit_day(sub)
+        print(f"  - [误差分析] 正在为组 {gid} 运行...")
+        print(f"    组 {gid} [一般情景] 达标状态分布: \n{sub['reached_binary'].value_counts().to_string()}")
+
+        if model_params is None:
+            if method == "single_class":
+                uniq = sub["reached_binary"].iloc[0]
+                rec_day_cost = int(np.median(sub["day"]) + 14) if uniq == 0 else int(sub["day"].min())
+                prob_at_cost = 0.0 if uniq == 0 else 1.0
+                info_note = "单类全0" if uniq == 0 else "单类全1"
+                cost_val = np.nan
+                b0 = b1 = np.nan
+            else:
+                info_note = "拟合失败"
+                continue
+        else:
+            b0, b1 = model_params
+            rec_day_cost, prob_at_cost, cost_val = find_cost_optimal_day(
+                b0, b1, global_min_day, global_max_day,
+                prob_min=PROB_MIN, alpha=ALPHA_COST
+            )
+        
+        # --- 检测误差影响分析 (三情景法) ---
+        day_pessimistic_err, day_optimistic_err = None, None
+        
+        # --- 悲观情景: y_frac 被高估 (y_true = y_obs - sigma) ---
+        sub_low = sub.copy()
+        sub_low["y_frac_shifted"] = np.clip(sub_low["y_frac"] - tech_sigma, 0, 1)
+        sub_low["reached_binary"] = (sub_low["y_frac_shifted"] >= THRESHOLD).astype(int)
+        print(f"    组 {gid} [悲观情景] 达标状态分布: \n{sub_low['reached_binary'].value_counts().to_string()}")
+        
+        params_low, _ = fit_logit_day(sub_low)
+        if params_low:
+            b0_low, b1_low = params_low
+            day_pessimistic_err, _, _ = find_cost_optimal_day(b0_low, b1_low, global_min_day, global_max_day, PROB_MIN, ALPHA_COST)
+            
+        # --- 乐观情景: y_frac 被低估 (y_true = y_obs + sigma) ---
+        sub_high = sub.copy()
+        sub_high["y_frac_shifted"] = np.clip(sub_high["y_frac"] + tech_sigma, 0, 1)
+        sub_high["reached_binary"] = (sub_high["y_frac_shifted"] >= THRESHOLD).astype(int)
+        print(f"    组 {gid} [乐观情景] 达标状态分布: \n{sub_high['reached_binary'].value_counts().to_string()}")
+        
+        params_high, _ = fit_logit_day(sub_high)
+        if params_high:
+            b0_high, b1_high = params_high
+            day_optimistic_err, _, _ = find_cost_optimal_day(b0_high, b1_high, global_min_day, global_max_day, PROB_MIN, ALPHA_COST)
+
+        # earliest_day 描述
+        ed_sub = df_woman[df_woman["group"] == gid]["earliest_day"]
+        earliest_med = ed_sub.median()
+        earliest_iqr = ed_sub.quantile(0.75) - ed_sub.quantile(0.25)
+
+        results.append(
+            GroupResult(
+                group_id=gid,
+                bmi_min=bmin,
+                bmi_max=bmax,
+                n_women=len(ed_sub),
+                logistic_b0=b0,
+                logistic_b1=b1,
+                method=method,
+                rec_day_cost=rec_day_cost,
+                prob_at_cost_day=prob_at_cost,
+                cost_value=cost_val,
+                earliest_day_median=earliest_med,
+                earliest_day_iqr=earliest_iqr,
+                info_note=info_note,
+                day_pessimistic_err=day_pessimistic_err,
+                day_optimistic_err=day_optimistic_err
+            )
+        )
+
+    # 输出结果
+    print("\n===== 分组结果与推荐时点（监督式 BMI 切分）=====")
+    for r in results:
+        print(f"组 {r.group_id} | BMI [{r.bmi_min:.2f}, {r.bmi_max:.2f}] (n={r.n_women})  earliest_day中位数={r.earliest_day_median:.1f} IQR={r.earliest_day_iqr:.1f}")
+        if r.method in ["logit", "glm_binom"]:
+            print(f"  Logit: p = sigmoid({r.logistic_b0:.4f} + {r.logistic_b1:.4f} * day)")
+            print(f"  成本最优法推荐: day = {r.rec_day_cost} (p={r.prob_at_cost_day:.3f}) cost={r.cost_value:.3f}")
+        else:
+            print(f"  无可用Logit ({r.info_note}) 经验推荐 day = {r.rec_day_cost}")
+        
+        # --- 输出误差分析结果 ---
+        day_low_str = str(r.day_pessimistic_err) if r.day_pessimistic_err is not None else "N/A"
+        day_high_str = str(r.day_optimistic_err) if r.day_optimistic_err is not None else "N/A"
+        print(f"  检测误差影响分析:")
+        print(f"    - 悲观情景 (浓度被高估): 推荐日变为 {day_low_str} 天")
+        print(f"    - 乐观情景 (浓度被低估): 推荐日变为 {day_high_str} 天")
+        print("-"*70)
+
+    # 保存结果
+    out_rows = []
+    for r in results:
+        out_rows.append({
+            "group": r.group_id,
+            "bmi_min": r.bmi_min,
+            "bmi_max": r.bmi_max,
+            "n_women": r.n_women,
+            "b0": r.logistic_b0,
+            "b1": r.logistic_b1,
+            "method": r.method,
+            "cost_method_day": r.rec_day_cost,
+            "cost_method_p": r.prob_at_cost_day,
+            "cost_value": r.cost_value,
+            "earliest_day_median": r.earliest_day_median,
+            "earliest_day_iqr": r.earliest_day_iqr,
+            "note": r.info_note,
+            "day_pessimistic_err": r.day_pessimistic_err,
+            "day_optimistic_err": r.day_optimistic_err
+        })
+    pd.DataFrame(out_rows).to_csv("3_res/supervised_bmi_groups_results.csv",
+                                  index=False, encoding="utf-8-sig")
+    df_woman.to_csv("3_res/woman_earliest_with_groups.csv",
+                    index=False, encoding="utf-8-sig")
+    print("\n已导出 3_res/supervised_bmi_groups_results.csv 与 woman_earliest_with_groups.csv")
+
+    # 可视化
+    sns.set(style="whitegrid", font_scale=1.0)
+    plt.rcParams['font.sans-serif'] = ['SimHei']
+    plt.rcParams['axes.unicode_minus'] = False
+    
+    plt.figure(figsize=(8,5))
+    sns.scatterplot(data=df_woman, x="bmi", y="earliest_day", hue="group", palette="tab10")
+    plt.axhline(EARLY_DAY, color='green', ls='--')
+    plt.axhline(LATE_DAY, color='red', ls='--')
+    plt.xlabel("BMI")
+    plt.ylabel("earliest_day")
+    plt.title("监督式 BMI 切分与 earliest_day")
+    plt.tight_layout()
+    plt.savefig("3_res/supervised_scatter.png")
+    plt.close()
+    print("已保存: 3_res/supervised_scatter.png")
+
+
+    # 概率曲线
+    plt.figure(figsize=(10,6))
+    x_grid = np.linspace(global_min_day, global_max_day, 300)
+    for r in results:
+        if r.method in ["logit","glm_binom"] and not np.isnan(r.logistic_b0):
+            probs = logistic_predict(r.logistic_b0, r.logistic_b1, x_grid)
+            plt.plot(x_grid, probs, label=f"组{r.group_id} BMI[{r.bmi_min:.1f},{r.bmi_max:.1f}]")
+            plt.scatter([r.rec_day_cost],[r.prob_at_cost_day], marker='o', s=80, facecolors='none', label=f'组{r.group_id} 成本最优点', edgecolors='red')
+    
+    plt.axhline(PROB_MIN, color='yellow', ls='--', label=f"成本法最低概率 {PROB_MIN}")
+    plt.xlabel("day")
+    plt.ylabel("P(reached)")
+    
+    # 创建一个干净的图例
+    handles, labels = plt.gca().get_legend_handles_labels()
+    by_label = dict(zip(labels, handles))
+    plt.legend(by_label.values(), by_label.keys())
+
+    plt.title("各 BMI 组 Logistic 曲线与成本最优点")
+    plt.tight_layout()
+    plt.savefig("3_res/supervised_logistic_curves.png")
+    plt.close()
+    print("已保存: 3_res/supervised_logistic_curves.png")
+
+ # 敏感性分析可视化
+    if results and tech_sigma > 0:
+        plot_rows = []
+        for r in results:
+            # 确保所有值都不为None，若为None则使用optimal_day作为默认值
+            # 这里的 r.optimal_day 应该对应 r.rec_day_cost
+            optimal_day_val = r.rec_day_cost if r.rec_day_cost is not None else np.nan
+            pessimistic = r.day_pessimistic_err if r.day_pessimistic_err is not None else optimal_day_val
+            optimistic = r.day_optimistic_err if r.day_optimistic_err is not None else optimal_day_val
+            
+            # 只有当optimal_day_val不是nan且pessimistic和optimistic也不是nan时才添加到plot_rows
+            if not np.isnan(optimal_day_val) and not np.isnan(pessimistic) and not np.isnan(optimistic):
+                plot_rows.append({
+                    "group_label": f"组 {r.group_id}\nBMI [{r.bmi_min:.1f}, {r.bmi_max:.1f}]",
+                    "optimal_day": optimal_day_val,
+                    "day_pessimistic_err": pessimistic,
+                    "day_optimistic_err": optimistic
+                })
+
+        if plot_rows:
+            df_plot = pd.DataFrame(plot_rows)
+
+            # 误差条
+            # 确保这些是浮点数，以避免numpy警告
+            yerr = np.array([
+                df_plot["optimal_day"] - df_plot["day_optimistic_err"],
+                df_plot["day_pessimistic_err"] - df_plot["optimal_day"]
+            ], dtype=float)
+
+            plt.figure(figsize=(10, 6))
+
+            # 创建渐变背景
+            y_min_overall = 70 # 纵轴起始点设置为70天
+            # 确保所有潜在的y值都考虑在内，包括optimal_day，以及optimistic和pessimistic的边界
+            y_max_overall = max(df_plot["day_pessimistic_err"].max(), df_plot["optimal_day"].max()) * 1.05
+            
+            # 使用 ax.axhspan 创建渐变背景
+            num_grad_steps = 256
+            
+            ax = plt.gca() # 获取当前轴
+            for i in range(num_grad_steps - 1):
+                color_val = i / (num_grad_steps - 1)
+                # 从浅绿到深绿
+                facecolor_alpha = plt.cm.Greens(color_val) 
+                # 设置透明度，如果需要
+                facecolor_alpha = (facecolor_alpha[0], facecolor_alpha[1], facecolor_alpha[2], 0.5) 
+
+                ax.axhspan(y_min_overall + (y_max_overall - y_min_overall) * (i / num_grad_steps), 
+                           y_min_overall + (y_max_overall - y_min_overall) * ((i + 1) / num_grad_steps), 
+                           facecolor=facecolor_alpha, zorder=0)
+
+
+            plt.errorbar(x=df_plot["group_label"], y=df_plot["optimal_day"], yerr=yerr,
+                        fmt='o', color='black', ecolor='gray',
+                        elinewidth=5, capsize=5, label="误差影响区间", zorder=4) # 加粗 elinewidth=5
+            plt.scatter(df_plot["group_label"], df_plot["optimal_day"],
+                        color='gold', s=100, zorder=5, label="原始推荐时点",edgecolor='black')
+            plt.ylabel("推荐检测日 (天)", fontsize=12)
+            plt.xlabel("BMI 分组", fontsize=12)
+            plt.title("检测误差对各 BMI 分组推荐时点的影响 (敏感性分析)", fontsize=14)
+            plt.grid(True, axis='y', linestyle='--', alpha=0.7)
+            plt.legend()
+            
+            # 设置纵轴起始点
+            plt.ylim(bottom=y_min_overall) 
+
+            plt.tight_layout()
+            plt.savefig("3_res/sensitivity_analysis_plot.png")
+            plt.close()
+            print("已保存: 3_res/sensitivity_analysis_plot.png")
+
+if __name__ == "__main__":
+    main()
+ \end{lstlisting}
+
+
+\textbf{4.py}
+\begin{lstlisting}[language=python]
+# -*- coding: utf-8 -*-
+
+import os
+import joblib
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split, cross_val_score, KFold
+from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.multioutput import MultiOutputClassifier
+from sklearn.metrics import (
+    accuracy_score, classification_report, f1_score,
+    hamming_loss, jaccard_score, roc_auc_score, average_precision_score,
+    confusion_matrix, ConfusionMatrixDisplay, RocCurveDisplay, PrecisionRecallDisplay
+)
+from sklearn import tree
+from sklearn.tree import DecisionTreeClassifier, export_text, plot_tree
+
+
+# 设置字体以支持中文显示（根据运行环境可能需要调整）
+plt.rcParams['font.sans-serif'] = ['SimHei']
+plt.rcParams['axes.unicode_minus'] = False
+
+# ---------- 配置 ----------
+DATA_PATH = 'data/4_woman.xlsx'
+OUT_DIR = '4_res'
+N_TREES_TO_PLOT = 3   # 每个输出绘制前 N 棵弱树
+N_SAMPLES_EXPLAIN = 5 # 从测试集中选择多少个样本做详尽可解释性输出
+# -----------------------
+
+os.makedirs(OUT_DIR, exist_ok=True)
+
+try:
+    # --------- 1. 加载与预处理 ----------
+    if not os.path.exists(DATA_PATH):
+        raise FileNotFoundError(f"错误: 文件 '{DATA_PATH}' 未找到。")
+
+    df = pd.read_excel(DATA_PATH)
+
+    target_col = '染色体的非整倍体'
+    df[target_col] = df[target_col].fillna('Normal')
+
+    df['T13'] = df[target_col].str.contains('T13', na=False).astype(int)
+    df['T18'] = df[target_col].str.contains('T18', na=False).astype(int)
+    df['T21'] = df[target_col].str.contains('T21', na=False).astype(int)
+
+    features = [
+        '年龄', '检测天数', '身高', '体重', '孕妇BMI', '原始读段数', '在参考基因组上比对的比例',
+        '重复读段的比例', '唯一比对的读段数', 'GC含量', '13号染色体的Z值',
+        '18号染色体的Z值', '21号染色体的Z值', 'X染色体的Z值', 'X染色体浓度',
+        '13号染色体的GC含量', '18号染色体的GC含量', '21号染色体的GC含量',
+        '被过滤掉读段数的比例', '怀孕次数', '生产次数'
+    ]
+    target = ['T13', 'T18', 'T21']
+
+    X = df[features].copy()
+    y = df[target].copy()
+
+    for col in X.columns:
+        if X[col].isnull().any():
+            X[col] = X[col].fillna(X[col].median())
+
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+    # --------- 2. 训练模型 ----------
+    gbr = GradientBoostingClassifier(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42)
+    model = MultiOutputClassifier(gbr)
+    model.fit(X_train, y_train)
+
+    # --------- 3. 评估 ----------
+    y_pred = model.predict(X_test)
+
+    print("模型评估报告:")
+    print("整体准确率:", accuracy_score(y_test, y_pred))
+    print("宏平均F1:", f1_score(y_test, y_pred, average='macro'))
+    print("微平均F1:", f1_score(y_test, y_pred, average='micro'))
+    print("Hamming Loss:", hamming_loss(y_test, y_pred))
+    print("Jaccard Score(微):", jaccard_score(y_test, y_pred, average='micro'))
+
+    try:
+        # 获取概率需要特殊处理
+        y_prob = np.array([est.predict_proba(X_test) for est in model.estimators_])
+        # y_prob 的形状是 (n_outputs, n_samples, n_classes), 我们需要 (n_samples, n_outputs) 的阳性概率
+        y_prob_positive = np.array([y_prob[i, :, 1] for i in range(len(target))]).T
+        
+        print("ROC AUC(微):", roc_auc_score(y_test, y_prob_positive, average='micro'))
+        print("PR AUC(微):", average_precision_score(y_test, y_prob_positive, average='micro'))
+    except Exception as e:
+        print(f"注意: 计算概率AUC时出现问题: {e}")
+
+
+    print("\n分类报告 (逐个标签):")
+    for i, label in enumerate(target):
+        print(f"--- {label} 的分类报告 ---")
+        print(classification_report(y_test.iloc[:, i], y_pred[:, i]))
+
+    # --------- 4. 可视化评估 ----------
+    for i, label in enumerate(target):
+        cm = confusion_matrix(y_test.iloc[:, i], y_pred[:, i])
+        disp = ConfusionMatrixDisplay(cm, display_labels=[0,1])
+        disp.plot(cmap="Blues")
+        plt.title(f"混淆矩阵 - {label}")
+        plt.savefig(os.path.join(OUT_DIR, f"confusion_matrix_{label}.png"))
+        plt.close()
+
+        try:
+            RocCurveDisplay.from_estimator(model.estimators_[i], X_test, y_test.iloc[:, i])
+            plt.title(f"ROC曲线 - {label}")
+            plt.savefig(os.path.join(OUT_DIR, f"roc_curve_{label}.png"))
+            plt.close()
+
+            PrecisionRecallDisplay.from_estimator(model.estimators_[i], X_test, y_test.iloc[:, i])
+            plt.title(f"PR曲线 - {label}")
+            plt.savefig(os.path.join(OUT_DIR, f"pr_curve_{label}.png"))
+            plt.close()
+        except Exception:
+            pass
+
+    # --------- 5. 交叉验证 ----------
+    kf = KFold(n_splits=5, shuffle=True, random_state=42)
+    cv_scores = cross_val_score(GradientBoostingClassifier(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42), X, y['T21'], cv=kf, scoring='f1')
+    print("\n5折交叉验证(T21标签, F1得分):", cv_scores)
+    print("平均F1:", np.mean(cv_scores), "方差:", np.var(cv_scores))
+
+    # --------- 6. 单样本可解释性（将每棵树对样本的输出按 '使用到的特征' 分配贡献） ---------
+    def explain_sample_for_output(estimator_gb, X_sample_df, features, out_label, sample_id=0):
+        X_np = X_sample_df.values.reshape(1, -1)
+        n_features = len(features)
+        contributions = np.zeros(n_features, dtype=float)
+        rules_lines = []
+        estimators_array = getattr(estimator_gb, "estimators_", None)
+        if estimators_array is None:
+            return contributions, "（无法获取弱学习器）"
+
+        n_trees = estimators_array.shape[0]
+        for t in range(n_trees):
+            try:
+                tree_obj = estimators_array[t, 0]
+            except IndexError:
+                tree_obj = estimators_array[t]
+            
+            node_indicator = tree_obj.decision_path(X_np)
+            node_index = node_indicator.indices
+            leaf_id = tree_obj.apply(X_np)[0]
+            leaf_value = tree_obj.tree_.value[leaf_id][0, 0]
+            
+            used_feature_indices = []
+            for nid in node_index:
+                feat = tree_obj.tree_.feature[nid]
+                if feat >= 0:
+                    used_feature_indices.append(feat)
+                    threshold = tree_obj.tree_.threshold[nid]
+                    sample_val = X_np[0, feat]
+                    rules_lines.append(
+                        f"树{t} 节点{nid}: 特征 '{features[feat]}' (值={sample_val:.4f}) {'<=' if sample_val <= threshold else '>'} {threshold:.4f}"
+                    )
+            
+            if len(used_feature_indices) == 0:
+                contributions[0] += leaf_value
+            else:
+                unique_feats = np.unique(used_feature_indices)
+                per_feat = leaf_value / len(unique_feats)
+                for fi in unique_feats:
+                    contributions[fi] += per_feat
+
+        lr = getattr(estimator_gb, 'learning_rate', 1.0)
+        contributions = contributions * lr
+        init_score = getattr(estimator_gb, 'init_', None)
+        init_val = init_score.constant_[0][0] if init_score and hasattr(init_score, 'constant_') else 0.0
+
+        rules_text = f"输出变量: {out_label}\n样本 ID: {sample_id}\n学习率: {lr}\n初始分数(init): {init_val}\n"
+        rules_text += "------ 每棵弱树上样本路径说明 (部分) ------\n"
+        rules_text += "\n".join(rules_lines[:100])
+        rules_text += "\n------ 近似特征贡献（数值） ------\n"
+        for fi, name in enumerate(features):
+            rules_text += f"{name}: {contributions[fi]:.6f}\n"
+
+        return contributions, rules_text
+
+    X_test_reset = X_test.reset_index(drop=True)
+    y_test_reset = y_test.reset_index(drop=True)
+
+    n_to_explain = min(N_SAMPLES_EXPLAIN, X_test_reset.shape[0])
+    for sample_idx in range(n_to_explain):
+        sample_X = X_test_reset.iloc[sample_idx]
+        sample_folder = os.path.join(OUT_DIR, f"sample_{sample_idx}")
+        os.makedirs(sample_folder, exist_ok=True)
+        
+        info_txt = os.path.join(sample_folder, f"sample_{sample_idx}_info.txt")
+        with open(info_txt, "w", encoding="utf-8") as f:
+            f.write(f"样本 {sample_idx} 特征值:\n{sample_X.to_string()}\n\n")
+            f.write(f"真实标签:\n{y_test_reset.iloc[sample_idx].to_string()}\n\n")
+            pred_df = pd.Series(y_pred[sample_idx], index=target, name="预测标签")
+            f.write(f"模型预测:\n{pred_df.to_string()}\n")
+
+        for i, est in enumerate(model.estimators_):
+            out_label = target[i]
+            contribs, rules_text = explain_sample_for_output(est, sample_X, features, out_label, sample_id=sample_idx)
+
+            sorted_idx = np.argsort(np.abs(contribs))
+            plt.figure(figsize=(10, 8))
+            plt.barh(np.array(features)[sorted_idx], contribs[sorted_idx])
+            plt.title(f"样本 {sample_idx} 对 {out_label} 预测的近似特征贡献")
+            plt.xlabel("近似贡献值 (已乘学习率)")
+            plt.tight_layout()
+            plot_path = os.path.join(sample_folder, f"sample_{sample_idx}_explanation_{out_label}_contribs.png")
+            plt.savefig(plot_path)
+            plt.close()
+
+            rules_path = os.path.join(sample_folder, f"sample_{sample_idx}_explanation_{out_label}_rules.txt")
+            with open(rules_path, "w", encoding="utf-8") as f:
+                f.write(rules_text)
+
+        print(f"已为测试样本 {sample_idx} 生成解释并保存在目录: {sample_folder}")
+
+    # --------- 7. 保存模型 ----------
+    model_filename = os.path.join(OUT_DIR, 'gradient_boosting_multi_output_model.joblib')
+    joblib.dump(model, model_filename)
+    print(f"\n模型已成功保存为 '{model_filename}'。")
+
+    # --------- 8. 女胎异常判定方法 ----------
+    print("\n开始生成女胎异常判定方法...")
+
+    # 假设 '4_woman.xlsx' 文件已是女胎数据, 修复 KeyError: 'Y染色体浓度'
+    # 直接使用加载的df, 不再进行筛选
+    df_female = df.copy()
+
+    # 将 'BMI' 改为 '孕妇BMI' 以匹配列名
+    female_features = [
+        '年龄', '孕妇BMI', '原始读段数', '在参考基因组上比对的比例',
+        'GC含量', '13号染色体的Z值', '18号染色体的Z值', '21号染色体的Z值',
+        'X染色体的Z值', 'X染色体浓度',
+        '13号染色体的GC含量', '18号染色体的GC含量', '21号染色体的GC含量'
+    ]
+    
+    # 确保所有需要的列都存在
+    missing_cols = [col for col in female_features if col not in df_female.columns]
+    if missing_cols:
+        raise ValueError(f"女胎分析所需的列不存在: {missing_cols}")
+
+    X_female = df_female[female_features].copy()
+    
+    # 对特征数据进行填充
+    for col in X_female.columns:
+        if X_female[col].isnull().any():
+            X_female[col] = X_female[col].fillna(X_female[col].median())
+
+    # 标签: 是否异常 (AB列: 染色体非整倍体)
+    y_female = (df_female['染色体的非整倍体'] != 'Normal').astype(int)
+
+    # 训练决策树
+    clf = DecisionTreeClassifier(max_depth=4, random_state=42)
+    clf.fit(X_female, y_female)
+
+    # 输出规则文本
+    rules_txt = export_text(clf, feature_names=female_features)
+    with open(os.path.join(OUT_DIR, "female_abnormal_rules.txt"), "w", encoding="utf-8") as f:
+        f.write(rules_txt)
+
+    # 绘制判定方法的决策树图
+    plt.figure(figsize=(20, 12))
+    plot_tree(clf, feature_names=female_features, class_names=["正常", "异常"],
+              filled=True, rounded=True, fontsize=8)
+    plt.title("女胎异常判定方法 (决策树)")
+    plt.savefig(os.path.join(OUT_DIR, "female_abnormal_tree.png"))
+    plt.close()
+
+    print("女胎异常判定方法已生成，规则保存在 female_abnormal_rules.txt，图保存在 female_abnormal_tree.png")
+
+
+except FileNotFoundError as e:
+    print(e)
+except Exception as e:
+    import traceback
+    print(f"发生了意外错误: {e}")
+    traceback.print_exc()
+
+
+ \end{lstlisting}
+
+
+
+\end{appendices}
+\end{document} 

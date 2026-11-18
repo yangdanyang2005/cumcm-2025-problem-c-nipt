@@ -1,0 +1,112 @@
+--- AIC 后向剔除法变量选择过程 ---
+迭代 1: 移除 'GC_content', 旧AIC=-4397.6289, 新AIC=-4405.4304, 剩余特征=['age', 'detection_days', 'BMI', 'preg_times', 'birth_times', 'fetal_health']
+迭代 2: 移除 'birth_times', 旧AIC=-4405.4304, 新AIC=-4407.4466, 剩余特征=['age', 'detection_days', 'BMI', 'preg_times', 'fetal_health']
+
+--- 最终选定变量: ['age', 'detection_days', 'BMI', 'preg_times', 'fetal_health'] ---
+
+
+--- 最终 LinearGAM 模型概要 ---
+LinearGAM                                                                                                 
+=============================================== ==========================================================
+Distribution:                        NormalDist Effective DoF:                                     18.7708
+Link Function:                     IdentityLink Log Likelihood:                                -537833.055
+Number of Samples:                         1082 AIC:                                          1075705.6518
+                                                AICc:                                         1075706.4257
+                                                GCV:                                                 0.001
+                                                Scale:                                               0.001
+                                                Pseudo R-Squared:                                    0.145
+==========================================================================================================
+Feature Function                  Lambda               Rank         EDoF         P > x        Sig. Code   
+================================= ==================== ============ ============ ============ ============
+s(0)                              [0.0158]             6            5.5          8.63e-05     ***         
+s(1)                              [0.0158]             8            6.2          9.44e-15     ***         
+s(2)                              [0.0158]             6            4.1          2.12e-11     ***         
+s(3)                              [0.0158]             4            2.0          1.35e-01                 
+f(4)                              [0.0158]             2            1.0          9.17e-03     **          
+intercept                                              1            0.0          5.91e-02     .           
+==========================================================================================================
+Significance codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+WARNING: Fitting splines and a linear function to a feature introduces a model identifiability problem
+         which can cause p-values to appear significant when they are not.
+
+WARNING: p-values calculated in this manner behave correctly for un-penalized models or models with
+         known smoothing parameters, but when smoothing parameters have been estimated, the p-values
+         are typically lower than they should be, meaning that the tests reject the null too readily.
+
+GAM pseudo R2: OrderedDict([('explained_deviance', np.float64(0.14500781729983758)), ('McFadden', np.float64(0.8534951712160593)), ('McFadden_adj', np.float64(0.14647504105262266))])
+
+
+--- 最终 OLS with Splines Summary ---
+                            OLS Regression Results                            
+==============================================================================
+Dep. Variable:                 Y_conc   R-squared:                       0.151
+Model:                            OLS   Adj. R-squared:                  0.132
+Method:                 Least Squares   F-statistic:                     8.166
+Date:                Sun, 07 Sep 2025   Prob (F-statistic):           2.81e-25
+Time:                        18:28:25   Log-Likelihood:                 2227.7
+No. Observations:                1082   AIC:                            -4407.
+Df Residuals:                    1058   BIC:                            -4288.
+Df Model:                          23                                         
+Covariance Type:            nonrobust                                         
+=========================================================================================================
+                                            coef    std err          t      P>|t|      [0.025      0.975]
+---------------------------------------------------------------------------------------------------------
+Intercept                                 0.0328      0.016      2.007      0.045       0.001       0.065
+C(fetal_health)[T.1]                      0.0179      0.006      3.072      0.002       0.006       0.029
+bs(age, df=6, degree=3)[0]               -0.0353      0.015     -2.326      0.020      -0.065      -0.006
+bs(age, df=6, degree=3)[1]               -0.0094      0.008     -1.112      0.267      -0.026       0.007
+bs(age, df=6, degree=3)[2]               -0.0231      0.009     -2.633      0.009      -0.040      -0.006
+bs(age, df=6, degree=3)[3]               -0.0359      0.011     -3.392      0.001      -0.057      -0.015
+bs(age, df=6, degree=3)[4]               -0.0166      0.017     -0.963      0.336      -0.050       0.017
+bs(age, df=6, degree=3)[5]               -0.0253      0.015     -1.744      0.082      -0.054       0.003
+bs(detection_days, df=8, degree=3)[0]     0.0075      0.014      0.529      0.597      -0.020       0.035
+bs(detection_days, df=8, degree=3)[1]    -0.0163      0.009     -1.769      0.077      -0.034       0.002
+bs(detection_days, df=8, degree=3)[2]     0.0349      0.010      3.322      0.001       0.014       0.055
+bs(detection_days, df=8, degree=3)[3]    -0.0004      0.009     -0.049      0.961      -0.018       0.017
+bs(detection_days, df=8, degree=3)[4]     0.0176      0.011      1.598      0.110      -0.004       0.039
+bs(detection_days, df=8, degree=3)[5]    -0.0270      0.016     -1.734      0.083      -0.058       0.004
+bs(detection_days, df=8, degree=3)[6]     0.0908      0.018      4.982      0.000       0.055       0.127
+bs(detection_days, df=8, degree=3)[7]     0.0104      0.026      0.402      0.688      -0.041       0.061
+bs(BMI, df=6, degree=3)[0]                0.0087      0.039      0.223      0.823      -0.068       0.085
+bs(BMI, df=6, degree=3)[1]                0.0480      0.018      2.643      0.008       0.012       0.084
+bs(BMI, df=6, degree=3)[2]                0.0300      0.016      1.866      0.062      -0.002       0.062
+bs(BMI, df=6, degree=3)[3]                0.0226      0.018      1.253      0.211      -0.013       0.058
+bs(BMI, df=6, degree=3)[4]               -0.0178      0.025     -0.715      0.475      -0.066       0.031
+bs(BMI, df=6, degree=3)[5]                0.0248      0.024      1.050      0.294      -0.022       0.071
+bs(preg_times, df=4, degree=3)[0]         0.0095      0.004      2.177      0.030       0.001       0.018
+bs(preg_times, df=4, degree=3)[1]         0.0052      0.004      1.171      0.242      -0.004       0.014
+bs(preg_times, df=4, degree=3)[2]         0.0052      0.004      1.171      0.242      -0.004       0.014
+bs(preg_times, df=4, degree=3)[3]         0.0127      0.005      2.801      0.005       0.004       0.022
+==============================================================================
+Omnibus:                       86.260   Durbin-Watson:                   0.900
+Prob(Omnibus):                  0.000   Jarque-Bera (JB):              119.673
+Skew:                           0.641   Prob(JB):                     1.03e-26
+Kurtosis:                       4.007   Cond. No.                     1.21e+16
+==============================================================================
+
+Notes:
+[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.
+[2] The smallest eigenvalue is 2.37e-29. This might indicate that there are
+strong multicollinearity problems or that the design matrix is singular.
+
+
+--- 最终 OLS Spline Model Expression (GAM Approximation) ---
+Note: This expression is a linear approximation of the GAM model.
+The terms like 'bs(age, df=6, degree=3)[0]' represent the basis spline functions.
+
+Y_conc = 0.0328 + 0.0179 * C(fetal_health)[T.1] - 0.0353 * bs(age,df=6,degree=3)[0] - 0.0094 * bs(age,df=6,degree=3)[1] - 0.0231 * bs(age,df=6,degree=3)[2] - 0.0359 * bs(age,df=6,degree=3)[3] - 0.0166 * bs(age,df=6,degree=3)[4] - 0.0253 * bs(age,df=6,degree=3)[5] + 0.0075 * bs(detection_days,df=8,degree=3)[0] - 0.0163 * bs(detection_days,df=8,degree=3)[1] + 0.0349 * bs(detection_days,df=8,degree=3)[2] - 0.0004 * bs(detection_days,df=8,degree=3)[3] + 0.0176 * bs(detection_days,df=8,degree=3)[4] - 0.0270 * bs(detection_days,df=8,degree=3)[5] + 0.0908 * bs(detection_days,df=8,degree=3)[6] + 0.0104 * bs(detection_days,df=8,degree=3)[7] + 0.0087 * bs(BMI,df=6,degree=3)[0] + 0.0480 * bs(BMI,df=6,degree=3)[1] + 0.0300 * bs(BMI,df=6,degree=3)[2] + 0.0226 * bs(BMI,df=6,degree=3)[3] - 0.0178 * bs(BMI,df=6,degree=3)[4] + 0.0248 * bs(BMI,df=6,degree=3)[5] + 0.0095 * bs(preg_times,df=4,degree=3)[0] + 0.0052 * bs(preg_times,df=4,degree=3)[1] + 0.0052 * bs(preg_times,df=4,degree=3)[2] + 0.0127 * bs(preg_times,df=4,degree=3)[3]
+
+--- 最终 Random Forest Permutation Importance ---
+RF R2 on test set: 0.1488
+          feature  importance_mean  importance_std
+2             BMI         0.259474        0.062716
+1  detection_days         0.220937        0.066324
+0             age         0.126043        0.035240
+4    fetal_health         0.020446        0.009155
+3      preg_times         0.012612        0.018556
+
+--- 基于随机森林重要性的最终建模建议 ---
+通过寻找特征重要性的最大“拐点”，动态识别出以下核心指标: BMI, detection_days, age。
+说明: 最后一个核心指标 'age' 的重要性为 0.1260。 在此之后，下一个特征 'fetal_health' 的重要性骤降至 0.0204。
+因此，在构建最终预测模型时，建议优先考虑使用这些核心指标。

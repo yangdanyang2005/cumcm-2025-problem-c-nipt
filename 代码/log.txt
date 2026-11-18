@@ -1,0 +1,606 @@
+(pythonLearn1) PS D:\杨丹阳\大学\竞赛\202509数模国赛\2025\提交材料\代码> & E:/ProgramData/anaconda3/envs/pythonLearn1/python.exe d:/杨丹阳/大学/竞赛/202509数模国赛/2025/提交材料/ 代码/1.1_线性相关性检验.py
+列名： ['年龄', '检测天数', '孕妇BMI', '怀孕次数', '生产次数', '胎儿是否健康', 'Y染色体浓度', 'GC含量']
+   年龄  检测天数      孕妇BMI  怀孕次数  生产次数  胎儿是否健康    Y染色体浓度      GC含量
+0  31    83  28.125000     1     0       1  0.025936  0.399262
+1  31   111  28.515625     1     0       1  0.034887  0.393299
+2  31   141  28.515625     1     0       1  0.066171  0.399890
+3  31   160  28.906250     1     0       1  0.061192  0.397977
+4  32    97  33.331832     2     1       0  0.059230  0.403060
+关键列缺失情况：
+ Y染色体浓度    0
+年龄        0
+检测天数      0
+孕妇BMI     0
+GC含量      0
+怀孕次数      0
+生产次数      0
+胎儿是否健康    0
+dtype: int64
+清洗后数据量： (1082, 8)
+
+Y染色体浓度与各变量皮尔逊相关：
+       自变量  与Y染色体浓度的相关系数(r)            p值  显著性
+0      年龄        -0.118394  9.474760e-05  ***
+1    检测天数         0.126160  3.158442e-05  ***
+2   孕妇BMI        -0.151300  5.736663e-07  ***
+3    GC含量        -0.019352  5.248446e-01
+4    怀孕次数        -0.010718  7.247203e-01
+5    生产次数         0.025351  4.048111e-01
+6  胎儿是否健康         0.102776  7.098468e-04  ***
+
+散点图已保存到: D:\杨丹阳\大学\竞赛\202509数模国赛\2025\提交材料\代码\1_res\1.1_figures_y_corr
+相关系数结果已导出: 1_res/1_Y相关系数结果.xlsx
+
+多元线性回归结果（忽略重复测量）:
+                            OLS Regression Results
+==============================================================================
+Dep. Variable:                 Y染色体浓度   R-squared:                       0.069
+Model:                            OLS   Adj. R-squared:                  0.063
+Method:                 Least Squares   F-statistic:                     11.35
+Date:                Sun, 07 Sep 2025   Prob (F-statistic):           6.06e-14
+Time:                        18:27:11   Log-Likelihood:                 2177.9
+No. Observations:                1082   AIC:                            -4340.
+Df Residuals:                    1074   BIC:                            -4300.
+Df Model:                           7
+Covariance Type:            nonrobust
+==============================================================================
+                 coef    std err          t      P>|t|      [0.025      0.975]
+------------------------------------------------------------------------------
+const          0.1534      0.121      1.271      0.204      -0.083       0.390
+年龄            -0.0010      0.000     -3.368      0.001      -0.002      -0.000
+检测天数           0.0002    3.5e-05      5.113      0.000       0.000       0.000
+孕妇BMI         -0.0020      0.000     -5.994      0.000      -0.003      -0.001
+GC含量          -0.0521      0.300     -0.174      0.862      -0.640       0.536
+怀孕次数        3.035e-05      0.002      0.020      0.984      -0.003       0.003
+生产次数           0.0025      0.002      1.273      0.203      -0.001       0.006
+胎儿是否健康         0.0158      0.006      2.835      0.005       0.005       0.027
+==============================================================================
+Omnibus:                       71.072   Durbin-Watson:                   0.838
+Prob(Omnibus):                  0.000   Jarque-Bera (JB):               92.233
+Skew:                           0.581   Prob(JB):                     9.37e-21
+Kurtosis:                       3.835   Cond. No.                     4.21e+04
+==============================================================================
+
+Notes:
+[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.
+[2] The condition number is large, 4.21e+04. This might indicate that there are
+strong multicollinearity or other numerical problems.
+
+脚本完成。
+(pythonLearn1) PS D:\杨丹阳\大学\竞赛\202509数模国赛\2025\提交材料\代码> & E:/ProgramData/anaconda3/envs/pythonLearn1/python.exe d:/杨丹阳/大学/竞赛/202509数模国赛/2025/提交材料/代码/1.2_全部变量 的GAM.py
+成功从 'data/1_man.xlsx' 文件中读取数据。
+数据清洗完成，移除了 0 行含有缺失值的记录。剩余 1082 行。
+正在生成变量关系散点图...
+正在构建并训练GAM模型...
+正在生成GAM模型偏依赖图...
+正在构建并训练OLS样条回归模型...
+
+--- OLS Spline Model Expression (GAM Approximation) ---
+Y_conc = -0.0050 + 0.0167 * C(fetal_health)[T.1] - 0.0343 * bs(age,df=6,degree=3)[0] - 0.0096 * bs(age,df=6,degree=3)[1] - 0.0237 * bs(age,df=6,degree=3)[2] - 0.0358 * bs(age,df=6,degree=3)[3] - 0.0166 * bs(age,df=6,degree=3)[4] - 0.0286 * bs(age,df=6,degree=3)[5] + 0.0078 * bs(detection_days,df=8,d...
+--------------------------------------------------
+正在构建并训练随机森林模型...
+正在计算随机森林变量重要性...
+正在生成随机森林偏依赖图...
+正在保存所有结果...
+
+分析完成！
+结果文件: 1_res/1.2_rf_permutation_importance.csv, 1_res/1.2_model_summary.txt
+诊断图: 1_res/1.2_pairplot_with_gc_content.png, 1_res/1.2_gam_partial_dependence.png, 1_res/1.2_rf_partial_dependence.png
+(pythonLearn1) PS D:\杨丹阳\大学\竞赛\202509数模国赛\2025\提交材料\代码> & E:/ProgramData/anaconda3/envs/pythonLearn1/python.exe d:/杨丹阳/大学/竞赛/202509数模国赛/2025/提交材料/代码/1.3_backwards_AIC_GAM.py
+成功从 'data/1_man.xlsx' 文件中读取数据。
+数据清洗完成，移除了 0 行含有缺失值的记录。剩余 1082 行。
+
+--- 正在进行基于 AIC 的后向剔除法变量选择 ---
+
+当前模型特征: ['age', 'detection_days', 'BMI', 'preg_times', 'birth_times', 'GC_content', 'fetal_health']
+当前模型的 AIC: -4397.6289
+更新最优 AIC 为 -4397.6289，最优特征组合: ['age', 'detection_days', 'BMI', 'preg_times', 'birth_times', 'GC_content', 'fetal_health']
+尝试移除 'GC_content'，AIC 将变为: -4405.4304
+----> 移除变量: 'GC_content'。继续迭代。
+
+当前模型特征: ['age', 'detection_days', 'BMI', 'preg_times', 'birth_times', 'fetal_health']
+当前模型的 AIC: -4405.4304
+更新最优 AIC 为 -4405.4304，最优特征组合: ['age', 'detection_days', 'BMI', 'preg_times', 'birth_times', 'fetal_health']
+尝试移除 'birth_times'，AIC 将变为: -4407.4466
+----> 移除变量: 'birth_times'。继续迭代。
+
+当前模型特征: ['age', 'detection_days', 'BMI', 'preg_times', 'fetal_health']
+当前模型的 AIC: -4407.4466
+更新最优 AIC 为 -4407.4466，最优特征组合: ['age', 'detection_days', 'BMI', 'preg_times', 'fetal_health']
+尝试移除 'preg_times'，AIC 将变为: -4406.8415
+移除 'preg_times' 无法使 AIC 显著下降或反而上升。停止变量选择。
+
+--- AIC 后向剔除法最终选定的变量: ['age', 'detection_days', 'BMI', 'preg_times', 'fetal_health'] ---
+
+--- 正在生成 AIC 后向剔除过程趋势图 ---
+AIC趋势图已保存到: 1_res/1.3_auto_aic\1.3_aic_backward_elimination_trend.png
+
+--- 正在构建并训练最终的 LinearGAM 模型 ---
+
+--- 最终 LinearGAM 模型概要 ---
+LinearGAM
+=============================================== ==========================================================
+Distribution:                        NormalDist Effective DoF:                                     18.7708
+Link Function:                     IdentityLink Log Likelihood:                                -537833.055
+Number of Samples:                         1082 AIC:                                          1075705.6518
+                                                AICc:                                         1075706.4257
+                                                GCV:                                                 0.001
+                                                Scale:                                               0.001
+                                                Pseudo R-Squared:                                    0.145
+==========================================================================================================
+Feature Function                  Lambda               Rank         EDoF         P > x        Sig. Code
+================================= ==================== ============ ============ ============ ============
+s(0)                              [0.0158]             6            5.5          8.63e-05     ***
+s(1)                              [0.0158]             8            6.2          9.44e-15     ***
+s(2)                              [0.0158]             6            4.1          2.12e-11     ***
+s(3)                              [0.0158]             4            2.0          1.35e-01
+f(4)                              [0.0158]             2            1.0          9.17e-03     **
+intercept                                              1            0.0          5.91e-02     .
+==========================================================================================================
+Significance codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+WARNING: Fitting splines and a linear function to a feature introduces a model identifiability problem
+         which can cause p-values to appear significant when they are not.
+
+WARNING: p-values calculated in this manner behave correctly for un-penalized models or models with
+         known smoothing parameters, but when smoothing parameters have been estimated, the p-values
+         are typically lower than they should be, meaning that the tests reject the null too readily.
+None
+GAM pseudo R2: OrderedDict([('explained_deviance', np.float64(0.14500781729983758)), ('McFadden', np.float64(0.8534951712160593)), ('McFadden_adj', np.float64(0.14647504105262266))])
+
+正在生成最终 GAM 模型偏依赖图...
+最终GAM模型偏依赖图已保存到: 1_res/1.3_auto_aic\1.3_final_gam_partial_dependence.png
+
+--- 正在构建并训练最终的 OLS 样条回归模型 ---
+                            OLS Regression Results
+==============================================================================
+Dep. Variable:                 Y_conc   R-squared:                       0.151
+Model:                            OLS   Adj. R-squared:                  0.132
+Method:                 Least Squares   F-statistic:                     8.166
+Date:                Sun, 07 Sep 2025   Prob (F-statistic):           2.81e-25
+Time:                        18:28:04   Log-Likelihood:                 2227.7
+No. Observations:                1082   AIC:                            -4407.
+Df Residuals:                    1058   BIC:                            -4288.
+Df Model:                          23
+Covariance Type:            nonrobust
+=========================================================================================================
+                                            coef    std err          t      P>|t|      [0.025      0.975]
+---------------------------------------------------------------------------------------------------------
+Intercept                                 0.0328      0.016      2.007      0.045       0.001       0.065
+C(fetal_health)[T.1]                      0.0179      0.006      3.072      0.002       0.006       0.029
+bs(age, df=6, degree=3)[0]               -0.0353      0.015     -2.326      0.020      -0.065      -0.006
+bs(age, df=6, degree=3)[1]               -0.0094      0.008     -1.112      0.267      -0.026       0.007
+bs(age, df=6, degree=3)[2]               -0.0231      0.009     -2.633      0.009      -0.040      -0.006
+bs(age, df=6, degree=3)[3]               -0.0359      0.011     -3.392      0.001      -0.057      -0.015
+bs(age, df=6, degree=3)[4]               -0.0166      0.017     -0.963      0.336      -0.050       0.017
+bs(age, df=6, degree=3)[5]               -0.0253      0.015     -1.744      0.082      -0.054       0.003
+bs(detection_days, df=8, degree=3)[0]     0.0075      0.014      0.529      0.597      -0.020       0.035
+bs(detection_days, df=8, degree=3)[1]    -0.0163      0.009     -1.769      0.077      -0.034       0.002
+bs(detection_days, df=8, degree=3)[2]     0.0349      0.010      3.322      0.001       0.014       0.055
+bs(detection_days, df=8, degree=3)[3]    -0.0004      0.009     -0.049      0.961      -0.018       0.017
+bs(detection_days, df=8, degree=3)[4]     0.0176      0.011      1.598      0.110      -0.004       0.039
+bs(detection_days, df=8, degree=3)[5]    -0.0270      0.016     -1.734      0.083      -0.058       0.004
+bs(detection_days, df=8, degree=3)[6]     0.0908      0.018      4.982      0.000       0.055       0.127
+bs(detection_days, df=8, degree=3)[7]     0.0104      0.026      0.402      0.688      -0.041       0.061
+bs(BMI, df=6, degree=3)[0]                0.0087      0.039      0.223      0.823      -0.068       0.085
+bs(BMI, df=6, degree=3)[1]                0.0480      0.018      2.643      0.008       0.012       0.084
+bs(BMI, df=6, degree=3)[2]                0.0300      0.016      1.866      0.062      -0.002       0.062
+bs(BMI, df=6, degree=3)[3]                0.0226      0.018      1.253      0.211      -0.013       0.058
+bs(BMI, df=6, degree=3)[4]               -0.0178      0.025     -0.715      0.475      -0.066       0.031
+bs(BMI, df=6, degree=3)[5]                0.0248      0.024      1.050      0.294      -0.022       0.071
+bs(preg_times, df=4, degree=3)[0]         0.0095      0.004      2.177      0.030       0.001       0.018
+bs(preg_times, df=4, degree=3)[1]         0.0052      0.004      1.171      0.242      -0.004       0.014
+bs(preg_times, df=4, degree=3)[2]         0.0052      0.004      1.171      0.242      -0.004       0.014
+bs(preg_times, df=4, degree=3)[3]         0.0127      0.005      2.801      0.005       0.004       0.022
+==============================================================================
+Omnibus:                       86.260   Durbin-Watson:                   0.900
+Prob(Omnibus):                  0.000   Jarque-Bera (JB):              119.673
+Skew:                           0.641   Prob(JB):                     1.03e-26
+Kurtosis:                       4.007   Cond. No.                     1.21e+16
+==============================================================================
+
+Notes:
+[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.
+[2] The smallest eigenvalue is 2.37e-29. This might indicate that there are
+strong multicollinearity problems or that the design matrix is singular.
+
+--- 最终 OLS Spline Model Expression (GAM Approximation) ---
+Y_conc = 0.0328 + 0.0179 * C(fetal_health)[T.1] - 0.0353 * bs(age,df=6,degree=3)[0] - 0.0094 * bs(age,df=6,degree=3)[1] - 0.0231 * bs(age,df=6,degree=3)[2] - 0.0359 * bs(age,df=6,degree=3)[3] - 0.0166 * bs(age,df=6,degree=3)[4] - 0.0253 * bs(age,df=6,degree=3)[5] + 0.0075 * bs(detection_days,df=8,degree=3)[0] - 0.0163 * bs(detection_days,df=8,degree=3)[1] + 0.0349 * bs(detection_days,df=8,degree=3)[2] - 0.0004 * bs(detection_days,df=8,degree=3)[3] + 0.0176 * bs(detection_days,df=8,degree=3)[4] -...
+--------------------------------------------------
+
+--- 正在构建并训练随机森林模型 (基于最终选定变量) ---
+正在计算随机森林变量重要性...
+          feature  importance_mean  importance_std
+2             BMI         0.259474        0.062716
+1  detection_days         0.220937        0.066324
+0             age         0.126043        0.035240
+4    fetal_health         0.020446        0.009155
+3      preg_times         0.012612        0.018556
+正在生成随机森林特征重要性图...
+随机森林特征重要性图已保存到: 1_res/1.3_auto_aic\1.3_final_rf_feature_importance.png
+正在生成随机森林偏依赖图...
+随机森林偏依赖图已保存到: 1_res/1.3_auto_aic\1.3_final_rf_partial_dependence.png
+
+正在保存所有结果...
+
+分析完成！
+
+--- 基于随机森林重要性的最终建模建议 ---
+通过寻找特征重要性的最大“拐点”，动态识别出以下核心指标: BMI, detection_days, age。
+说明: 最后一个核心指标 'age' 的重要性为 0.1260。 在此之后，下一个特征 'fetal_health' 的重要性骤降至 0.0204。
+因此，在构建最终预测模型时，建议优先考虑使用这些核心指标。
+结果文件已保存到: D:\杨丹阳\大学\竞赛\202509数模国赛\2025\提交材料\代码\1_res\1.3_auto_aic
+(pythonLearn1) PS D:\杨丹阳\大学\竞赛\202509数模国赛\2025\提交材料\代码> & E:/ProgramData/anaconda3/envs/pythonLearn1/python.exe d:/杨丹阳/大学/竞赛/202509数模国赛/2025/提交材料/代码/1.4_最终筛选 出来的变量的GAM.py
+columns: ['age', 'detection_days', 'BMI', 'preg_times', 'birth_times', 'fetal_health', 'Y_conc', 'GC_content']
+n after dropna: 1082
+               age  detection_days          BMI       Y_conc
+count  1082.000000     1082.000000  1082.000000  1082.000000
+mean     28.934381      117.932532    32.288791     0.077187
+std       3.661731       28.533410     2.972432     0.033518
+min      21.000000       77.000000    20.703125     0.010004
+25%      27.000000       93.250000    30.208806     0.051381
+50%      29.000000      112.000000    31.811598     0.075066
+75%      31.000000      140.000000    33.926237     0.098937
+max      43.000000      203.000000    46.875000     0.234218
+LinearGAM
+=============================================== ==========================================================
+Distribution:                        NormalDist Effective DoF:                                     35.4584
+Link Function:                     IdentityLink Log Likelihood:                               -567065.9344
+Number of Samples:                         1082 AIC:                                          1134204.7856
+                                                AICc:                                         1134207.4004
+                                                GCV:                                                 0.001
+                                                Scale:                                              0.0009
+                                                Pseudo R-Squared:                                    0.214
+==========================================================================================================
+Feature Function                  Lambda               Rank         EDoF         P > x        Sig. Code
+================================= ==================== ============ ============ ============ ============
+s(0)                              [1.]                 20           12.6         2.24e-11     ***
+s(1)                              [1.]                 25           13.8         1.11e-16     ***
+s(2)                              [1.]                 20           9.1          3.80e-14     ***
+intercept                                              1            0.0          1.11e-16     ***
+==========================================================================================================
+Significance codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+WARNING: Fitting splines and a linear function to a feature introduces a model identifiability problem
+         which can cause p-values to appear significant when they are not.
+
+WARNING: p-values calculated in this manner behave correctly for un-penalized models or models with
+         known smoothing parameters, but when smoothing parameters have been estimated, the p-values
+         are typically lower than they should be, meaning that the tests reject the null too readily.
+None
+GAM pseudo R2: OrderedDict([('explained_deviance', np.float64(0.2139556790155085)), ('McFadden', np.float64(0.7840978701654363)), ('McFadden_adj', np.float64(0.2158531004970402))])
+GAM deviance explained = 0.2140, permutation p-value = 0.0050
+                            OLS Regression Results
+==============================================================================
+Dep. Variable:                 Y_conc   R-squared:                       0.140
+Model:                            OLS   Adj. R-squared:                  0.123
+Method:                 Least Squares   F-statistic:                     8.600
+Date:                Sun, 07 Sep 2025   Prob (F-statistic):           5.40e-24
+Time:                        18:28:40   Log-Likelihood:                 2220.6
+No. Observations:                1082   AIC:                            -4399.
+Df Residuals:                    1061   BIC:                            -4294.
+Df Model:                          20
+Covariance Type:            nonrobust
+=========================================================================================================
+                                            coef    std err          t      P>|t|      [0.025      0.975]
+---------------------------------------------------------------------------------------------------------
+Intercept                                 0.0620      0.019      3.189      0.001       0.024       0.100
+bs(age, df=6, degree=3)[0]               -0.0378      0.015     -2.482      0.013      -0.068      -0.008
+bs(age, df=6, degree=3)[1]               -0.0106      0.008     -1.259      0.208      -0.027       0.006
+bs(age, df=6, degree=3)[2]               -0.0233      0.009     -2.641      0.008      -0.041      -0.006
+bs(age, df=6, degree=3)[3]               -0.0378      0.011     -3.558      0.000      -0.059      -0.017
+bs(age, df=6, degree=3)[4]               -0.0145      0.017     -0.839      0.402      -0.048       0.019
+bs(age, df=6, degree=3)[5]               -0.0386      0.014     -2.846      0.005      -0.065      -0.012
+bs(detection_days, df=8, degree=3)[0]     0.0082      0.014      0.577      0.564      -0.020       0.036
+bs(detection_days, df=8, degree=3)[1]    -0.0181      0.009     -1.958      0.051      -0.036    4.32e-05
+bs(detection_days, df=8, degree=3)[2]     0.0354      0.011      3.361      0.001       0.015       0.056
+bs(detection_days, df=8, degree=3)[3]    -0.0009      0.009     -0.097      0.923      -0.019       0.017
+bs(detection_days, df=8, degree=3)[4]     0.0154      0.011      1.396      0.163      -0.006       0.037
+bs(detection_days, df=8, degree=3)[5]    -0.0266      0.016     -1.709      0.088      -0.057       0.004
+bs(detection_days, df=8, degree=3)[6]     0.0890      0.018      4.864      0.000       0.053       0.125
+bs(detection_days, df=8, degree=3)[7]     0.0061      0.026      0.235      0.814      -0.045       0.057
+bs(BMI, df=6, degree=3)[0]               -0.0008      0.039     -0.020      0.984      -0.077       0.076
+bs(BMI, df=6, degree=3)[1]                0.0489      0.018      2.684      0.007       0.013       0.085
+bs(BMI, df=6, degree=3)[2]                0.0293      0.016      1.817      0.070      -0.002       0.061
+bs(BMI, df=6, degree=3)[3]                0.0230      0.018      1.269      0.205      -0.013       0.059
+bs(BMI, df=6, degree=3)[4]               -0.0176      0.025     -0.709      0.478      -0.066       0.031
+bs(BMI, df=6, degree=3)[5]                0.0246      0.024      1.034      0.301      -0.022       0.071
+==============================================================================
+Omnibus:                       79.722   Durbin-Watson:                   0.894
+Prob(Omnibus):                  0.000   Jarque-Bera (JB):              104.007
+Skew:                           0.631   Prob(JB):                     2.60e-23
+Kurtosis:                       3.845   Cond. No.                         66.6
+==============================================================================
+
+Notes:
+[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.
+
+--- OLS Spline Model Expression (GAM Approximation) ---
+Y_conc = 0.0620 - 0.0378 * bs(age,df=6,degree=3)[0] - 0.0106 * bs(age,df=6,degree=3)[1] - 0.0233 * bs(age,df=6,degree=3)[2] - 0.0378 * bs(age,df=6,degree=3)[3] - 0.0145 * bs(age,df=6,degree=3)[4] - 0.0386 * bs(age,df=6,degree=3)[5] + 0.0082 * bs(detection_days,df=8,degree=3)[0] - 0.0181 * bs(detection_days,df=8,degree=3)[1] + 0.0354 * bs(detection_days,df=8,degree=3)[2] - 0.0009 * bs(detection_days,df=8,degree=3)[3] + 0.0154 * bs(detection_days,df=8,degree=3)[4] - 0.0266 * bs(detection_days,df=8,degree=3)[5] + 0.0890 * bs(detection_days,df=8,degree=3)[6] + 0.0061 * bs(detection_days,df=8,degree=3)[7] - 0.0008 * bs(BMI,df=6,degree=3)[0] + 0.0489 * bs(BMI,df=6,degree=3)[1] + 0.0293 * bs(BMI,df=6,degree=3)[2] + 0.0230 * bs(BMI,df=6,degree=3)[3] - 0.0176 * bs(BMI,df=6,degree=3)[4] + 0.0246 * bs(BMI,df=6,degree=3)[5]
+--------------------------------------------------
+
+Joint F-test for detection_days splines:
+<F test: F=12.240911329546869, p=7.385293837523096e-17, df_denom=1.06e+03, df_num=8>
+Joint F-test for BMI splines:
+<F test: F=8.395488361166338, p=6.474890347435334e-09, df_denom=1.06e+03, df_num=6>
+RF R2 on test: 0.1578045296789058
+          feature  importance_mean  importance_std
+2             BMI         0.289556        0.059849
+1  detection_days         0.247119        0.069098
+0             age         0.155487        0.039143
+
+结果与中间文件已保存：1_res/1.4_rf_permutation_importance.csv, 1_res/1.4_model_summary.txt
+GAM 结构已保存至 1_res/1.4_gam_terms.pkl
+(pythonLearn1) PS D:\杨丹阳\大学\竞赛\202509数模国赛\2025\提交材料\代码> & E:/ProgramData/anaconda3/envs/pythonLearn1/python.exe d:/杨丹阳/大学/竞赛/202509数模国赛/2025/提交材料/代码/1.5_对GAM产生的模型交叉验证.py
+将使用特征: ['age', 'detection_days', 'BMI']
+===== GAM（沿用 1.4 结构）交叉验证结果 =====
+平均 R2 : 0.1499 ± 0.0263
+平均 MSE: 0.0009 ± 0.0001
+交叉验证结果已写入 1_res/1.5_GAM_CV_results.txt
+(pythonLearn1) PS D:\杨丹阳\大学\竞赛\202509数模国赛\2025\提交材料\代码> & E:/ProgramData/anaconda3/envs/pythonLearn1/python.exe d:/杨丹阳/大学/竞赛/202509数模国赛/2025/提交材料/代码/2.py
+
+最早达标统计（前5行）：
+    woman_id        bmi  earliest_day
+0  20.703125  20.703125    113.600459
+1  26.619343  26.619343     87.000000
+2  27.005131  27.005131    143.000000
+3  27.202498  27.202498    113.000000
+4  27.639801  27.639801    177.000000
+
+选择 k = 3, 轮廓系数 = 0.5632
+
+修正后连续的BMI分组区间：
+  组 0: BMI ∈ [20.70, 31.61]
+  组 1: BMI ∈ [31.61, 35.55]
+  组 2: BMI ∈ [35.55, 46.88]
+
+技术重复中位标准差 (sigma)，作为检测误差的估计 = 0.00519
+  - [误差分析] 正在为组 0 运行敏感性分析...
+    组 0 [一般情景] 达标状态分布: 
+reached_binary
+1    446
+0     55
+    组 0 [悲观情景] 达标状态分布:
+reached_binary
+1    423
+0     78
+    组 0 [乐观情景] 达标状态分布:
+reached_binary
+1    461
+0     40
+[OK] 组 0 拟合完成。 推荐日=77 概率=0.847
+  - [误差分析] 正在为组 1 运行敏感性分析...
+    组 1 [一般情景] 达标状态分布: 
+reached_binary
+1    392
+0     50
+    组 1 [悲观情景] 达标状态分布:
+reached_binary
+1    368
+0     74
+    组 1 [乐观情景] 达标状态分布:
+reached_binary
+1    409
+0     33
+[OK] 组 1 拟合完成。 推荐日=77 概率=0.879
+  - [误差分析] 正在为组 2 运行敏感性分析...
+    组 2 [一般情景] 达标状态分布: 
+reached_binary
+1    99
+0    40
+    组 2 [悲观情景] 达标状态分布:
+reached_binary
+1    91
+0    48
+    组 2 [乐观情景] 达标状态分布:
+reached_binary
+1    104
+0     35
+[OK] 组 2 拟合完成。 推荐日=178 概率=0.801
+
+===== 各 BMI 分组推荐检测时点及稳健性分析 =====
+组 0 | BMI区间 [20.70, 31.61]
+  Logistic模型: P(达标) = sigmoid(0.8728 + 0.0109 * day)
+  推荐最早检测日: 77 天  (预测达标概率 0.847)  风险=0
+  检测误差影响分析:
+    - 悲观情景 (浓度被高估): 推荐日变为 84 天
+    - 乐观情景 (浓度被低估): 推荐日变为 77 天
+    - 误差影响范围: ±3 天
+----------------------------------------------------------------------
+组 1 | BMI区间 [31.61, 35.55]
+  Logistic模型: P(达标) = sigmoid(1.8323 + 0.0020 * day)
+  推荐最早检测日: 77 天  (预测达标概率 0.879)  风险=0
+  检测误差影响分析:
+    - 悲观情景 (浓度被高估): 推荐日变为 84 天
+    - 乐观情景 (浓度被低估): 推荐日变为 77 天
+    - 误差影响范围: ±3 天
+----------------------------------------------------------------------
+组 2 | BMI区间 [35.55, 46.88]
+  Logistic模型: P(达标) = sigmoid(-0.3809 + 0.0100 * day)
+  推荐最早检测日: 178 天  (预测达标概率 0.801)  风险=1
+  检测误差影响分析:
+    - 悲观情景 (浓度被高估): 推荐日变为 185 天
+    - 乐观情景 (浓度被低估): 推荐日变为 171 天
+    - 误差影响范围: ±7 天
+----------------------------------------------------------------------
+
+已保存: 2_res/silhouette_plot.png
+已保存: 2_res/logistic_curves.png
+已保存: 2_res/earliest_day_vs_bmi.png
+已保存: 2_res/sensitivity_analysis_plot.png
+
+已导出: 2_res/earliest_day_by_woman.csv
+已导出: 2_res/cluster_recommendations.csv
+
+流程完成。
+(pythonLearn1) PS D:\杨丹阳\大学\竞赛\202509数模国赛\2025\提交材料\代码> & E:/ProgramData/anaconda3/envs/pythonLearn1/python.exe d:/杨丹阳/大学/竞赛/202509数模国赛/2025/提交材料/代码/3.py
+
+技术重复中位标准差 (sigma)，作为检测误差的估计 = 0.00466
+
+孕妇级 earliest_day 描述：
+count    805.000000
+mean     114.308178
+std       27.810254
+min       77.000000
+25%       93.000000
+50%      107.000000
+75%      134.000000
+max      203.000000
+Name: earliest_day, dtype: float64
+
+监督式分组的BIC分数: {1: np.float64(5359.591961259083), 2: np.float64(5330.325894789051), 3: np.float64(5328.337551009922), 4: np.float64(5326.597313240626), 5: np.float64(5327.145815077619), 6: np.float64(5328.544051571031)}
+根据BIC准则，选择的最佳分组数 K = 4
+已保存: 3_res/supervised_k_selection_bic.png
+
+监督式切分得到的原始(非连续)BMI分组：
+  组 0: BMI ∈ [20.70, 30.04]
+  组 1: BMI ∈ [30.05, 32.31]
+  组 2: BMI ∈ [32.31, 35.81]
+  组 3: BMI ∈ [35.82, 45.71]
+
+修正后连续的BMI分组区间：
+  组 0: BMI ∈ [20.70, 30.04] (人数=195)  earliest_day中位数=100.5
+  组 1: BMI ∈ [30.04, 32.31] (人数=298)  earliest_day中位数=110.0
+  组 2: BMI ∈ [32.31, 35.81] (人数=306)  earliest_day中位数=105.0
+  组 3: BMI ∈ [35.81, 45.71] (人数=90)  earliest_day中位数=137.5
+  - [误差分析] 正在为组 0 运行...
+    组 0 [一般情景] 达标状态分布:
+reached_binary
+1    209
+0     29
+    组 0 [悲观情景] 达标状态分布:
+reached_binary
+1    198
+0     40
+    组 0 [乐观情景] 达标状态分布:
+reached_binary
+1    215
+0     23
+  - [误差分析] 正在为组 1 运行...
+    组 1 [一般情景] 达标状态分布:
+reached_binary
+1    324
+0     40
+    组 1 [悲观情景] 达标状态分布:
+reached_binary
+1    308
+0     56
+    组 1 [乐观情景] 达标状态分布:
+reached_binary
+1    338
+0     26
+  - [误差分析] 正在为组 2 运行...
+    组 2 [一般情景] 达标状态分布:
+reached_binary
+1    320
+0     39
+    组 2 [悲观情景] 达标状态分布:
+reached_binary
+1    303
+0     56
+    组 2 [乐观情景] 达标状态分布:
+reached_binary
+1    330
+0     29
+  - [误差分析] 正在为组 3 运行...
+    组 3 [一般情景] 达标状态分布:
+reached_binary
+1    84
+0    37
+    组 3 [悲观情景] 达标状态分布:
+reached_binary
+1    78
+0    43
+    组 3 [乐观情景] 达标状态分布:
+reached_binary
+1    88
+0    33
+
+===== 分组结果与推荐时点（监督式 BMI 切分）=====
+组 0 | BMI [20.70, 30.04] (n=195)  earliest_day中位数=100.5 IQR=26.0
+  Logit: p = sigmoid(0.9910 + 0.0090 * day)
+  成本最优法推荐: day = 84 (p=0.852) cost=0.148
+  检测误差影响分析:
+    - 悲观情景 (浓度被高估): 推荐日变为 84 天
+    - 乐观情景 (浓度被低估): 推荐日变为 84 天
+----------------------------------------------------------------------
+组 1 | BMI [30.04, 32.31] (n=298)  earliest_day中位数=110.0 IQR=47.0
+  Logit: p = sigmoid(0.2766 + 0.0158 * day)
+  成本最优法推荐: day = 84 (p=0.832) cost=0.168
+  检测误差影响分析:
+    - 悲观情景 (浓度被高估): 推荐日变为 84 天
+    - 乐观情景 (浓度被低估): 推荐日变为 84 天
+----------------------------------------------------------------------
+组 2 | BMI [32.31, 35.81] (n=306)  earliest_day中位数=105.0 IQR=24.0
+  Logit: p = sigmoid(3.0829 + -0.0083 * day)
+  成本最优法推荐: day = 77 (p=0.920) cost=0.080
+  检测误差影响分析:
+    - 悲观情景 (浓度被高估): 推荐日变为 77 天
+    - 乐观情景 (浓度被低估): 推荐日变为 77 天
+----------------------------------------------------------------------
+组 3 | BMI [35.81, 45.71] (n=90)  earliest_day中位数=137.5 IQR=54.2
+  Logit: p = sigmoid(-1.3714 + 0.0168 * day)
+  成本最优法推荐: day = 189 (p=0.859) cost=1.141
+  检测误差影响分析:
+    - 悲观情景 (浓度被高估): 推荐日变为 189 天
+    - 乐观情景 (浓度被低估): 推荐日变为 189 天
+----------------------------------------------------------------------
+
+已导出 3_res/supervised_bmi_groups_results.csv 与 woman_earliest_with_groups.csv
+已保存: 3_res/supervised_scatter.png
+已保存: 3_res/supervised_logistic_curves.png
+已保存: 3_res/sensitivity_analysis_plot.png
+(pythonLearn1) PS D:\杨丹阳\大学\竞赛\202509数模国赛\2025\提交材料\代码> & E:/ProgramData/anaconda3/envs/pythonLearn1/python.exe d:/杨丹阳/大学/竞赛/202509数模国赛/2025/提交材料/代码/4.py
+模型评估报告:
+整体准确率: 0.859504132231405
+宏平均F1: 0.4070175438596491
+微平均F1: 0.4117647058823529
+Hamming Loss: 0.05509641873278237
+Jaccard Score(微): 0.25925925925925924
+ROC AUC(微): 0.814641982864137
+PR AUC(微): 0.4291853989112968
+
+分类报告 (逐个标签):
+--- T13 的分类报告 ---
+              precision    recall  f1-score   support
+
+           0       0.98      0.97      0.97       117
+           1       0.33      0.50      0.40         4
+
+    accuracy                           0.95       121
+   macro avg       0.66      0.73      0.69       121
+weighted avg       0.96      0.95      0.96       121
+
+--- T18 的分类报告 ---
+              precision    recall  f1-score   support
+
+           0       0.93      0.97      0.95       109
+           1       0.57      0.33      0.42        12
+
+    accuracy                           0.91       121
+   macro avg       0.75      0.65      0.69       121
+weighted avg       0.89      0.91      0.90       121
+
+--- T21 的分类报告 ---
+              precision    recall  f1-score   support
+
+           0       0.98      0.99      0.99       118
+           1       0.50      0.33      0.40         3
+
+    accuracy                           0.98       121
+   macro avg       0.74      0.66      0.69       121
+weighted avg       0.97      0.98      0.97       121
+
+
+5折交叉验证(T21标签, F1得分): [0.4 0.  0.4 0.  0. ]
+平均F1: 0.16 方差: 0.03840000000000001
+已为测试样本 0 生成解释并保存在目录: 4_res\sample_0
+已为测试样本 1 生成解释并保存在目录: 4_res\sample_1
+已为测试样本 2 生成解释并保存在目录: 4_res\sample_2
+已为测试样本 3 生成解释并保存在目录: 4_res\sample_3
+已为测试样本 4 生成解释并保存在目录: 4_res\sample_4
+
+模型已成功保存为 '4_res\gradient_boosting_multi_output_model.joblib'。
+
+开始生成女胎异常判定方法...
+女胎异常判定方法已生成，规则保存在 female_abnormal_rules.txt，图保存在 female_abnormal_tree.png

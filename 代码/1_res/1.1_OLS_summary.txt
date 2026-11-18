@@ -1,0 +1,33 @@
+                            OLS Regression Results                            
+==============================================================================
+Dep. Variable:                 Y染色体浓度   R-squared:                       0.069
+Model:                            OLS   Adj. R-squared:                  0.063
+Method:                 Least Squares   F-statistic:                     11.35
+Date:                Sun, 07 Sep 2025   Prob (F-statistic):           6.06e-14
+Time:                        18:27:11   Log-Likelihood:                 2177.9
+No. Observations:                1082   AIC:                            -4340.
+Df Residuals:                    1074   BIC:                            -4300.
+Df Model:                           7                                         
+Covariance Type:            nonrobust                                         
+==============================================================================
+                 coef    std err          t      P>|t|      [0.025      0.975]
+------------------------------------------------------------------------------
+const          0.1534      0.121      1.271      0.204      -0.083       0.390
+年龄            -0.0010      0.000     -3.368      0.001      -0.002      -0.000
+检测天数           0.0002    3.5e-05      5.113      0.000       0.000       0.000
+孕妇BMI         -0.0020      0.000     -5.994      0.000      -0.003      -0.001
+GC含量          -0.0521      0.300     -0.174      0.862      -0.640       0.536
+怀孕次数        3.035e-05      0.002      0.020      0.984      -0.003       0.003
+生产次数           0.0025      0.002      1.273      0.203      -0.001       0.006
+胎儿是否健康         0.0158      0.006      2.835      0.005       0.005       0.027
+==============================================================================
+Omnibus:                       71.072   Durbin-Watson:                   0.838
+Prob(Omnibus):                  0.000   Jarque-Bera (JB):               92.233
+Skew:                           0.581   Prob(JB):                     9.37e-21
+Kurtosis:                       3.835   Cond. No.                     4.21e+04
+==============================================================================
+
+Notes:
+[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.
+[2] The condition number is large, 4.21e+04. This might indicate that there are
+strong multicollinearity or other numerical problems.
